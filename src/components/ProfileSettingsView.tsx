@@ -14,12 +14,14 @@ import {
   Lock,
   LogOut,
   Moon,
+  RefreshCw,
   ShieldCheck,
   Sun,
   Trash2,
   User as UserIcon,
 } from 'lucide-react';
 import { useStudyHub } from '../context/StudyHubContext';
+import { useServiceWorkerUpdate } from '../context/ServiceWorkerUpdateContext';
 import { EDUCATION_TAXONOMIES } from '../utils/studyEngine';
 import { PWAInstallButton } from './PWAControls';
 
@@ -40,6 +42,12 @@ export const ProfileSettingsView: React.FC = () => {
     clearOfflineCache,
     logout,
   } = useStudyHub();
+
+  const {
+    state: swState,
+    checkForUpdates,
+    applyUpdate,
+  } = useServiceWorkerUpdate();
 
   const lang = profile?.language ?? 'en';
   const theme = profile?.theme ?? 'light';
@@ -510,6 +518,81 @@ export const ProfileSettingsView: React.FC = () => {
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               Clear Cache
             </button>
+          </div>
+
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-3.5 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <RefreshCw
+                  className={`w-3.5 h-3.5 text-indigo-500 ${
+                    swState.status === 'checking' || swState.status === 'updating' ? 'animate-spin' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                {lang === 'bn' ? 'অ্যাপ আপডেট' : 'App Updates'}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                {swState.needRefresh
+                  ? lang === 'bn'
+                    ? 'নতুন সংস্করণ ইনস্টল করার জন্য প্রস্তুত'
+                    : 'New version ready to install'
+                  : swState.status === 'checking'
+                    ? lang === 'bn'
+                      ? 'নতুন আপডেট খোঁজা হচ্ছে…'
+                      : 'Checking for updates…'
+                    : swState.status === 'up-to-date'
+                      ? lang === 'bn'
+                        ? 'STUDY HUB সর্বশেষ সংস্করণে রয়েছে'
+                        : 'STUDY HUB is up to date'
+                      : lang === 'bn'
+                        ? 'সার্ভিস ওয়ার্কার স্বয়ংক্রিয় আপডেট সক্রিয়'
+                        : 'Automatic Service Worker update checks active'}
+              </p>
+            </div>
+            {swState.needRefresh ? (
+              <button
+                type="button"
+                disabled={swState.status === 'updating'}
+                onClick={() => void applyUpdate()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm disabled:opacity-60 transition whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${swState.status === 'updating' ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                {swState.status === 'updating'
+                  ? lang === 'bn'
+                    ? 'আপডেট হচ্ছে…'
+                    : 'Updating…'
+                  : lang === 'bn'
+                    ? 'আপডেট ইনস্টল করুন'
+                    : 'Install Update'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={swState.status === 'checking'}
+                onClick={() =>
+                  void checkForUpdates().then((hasUpdate) => {
+                    if (!hasUpdate) {
+                      showToast(
+                        'success',
+                        lang === 'bn'
+                          ? 'আপনি ইতিমধ্যেই STUDY HUB-এর সর্বশেষ সংস্করণ ব্যবহার করছেন।'
+                          : 'You are already running the latest version of STUDY HUB.'
+                      );
+                    }
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 transition whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${swState.status === 'checking' ? 'animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+                {lang === 'bn' ? 'আপডেট খুঁজুন' : 'Check for Updates'}
+              </button>
+            )}
           </div>
         </div>
       </section>

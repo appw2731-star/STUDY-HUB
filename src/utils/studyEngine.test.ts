@@ -10,12 +10,14 @@ import {
   buildRadialMindMapLayout,
   sanitizeId,
   EDUCATION_TAXONOMIES,
+  getSuggestedSubjectsForStream,
   formatLocalDateKey,
   calculateStudyStreak,
   buildWeeklyActivitySummary,
   selectUpcomingDeadlineTasks,
   formatDeadlineCountdown,
   buildQuickNoteDraft,
+  buildCommandPaletteResults,
 } from './studyEngine';
 
 test('SM-2 spaced repetition schedules Good and Again ratings accurately', () => {
@@ -115,9 +117,15 @@ test('Radial mind map builder creates root, branches, children, and connected ed
   assert.equal(map.nodes[0].isRoot, true);
 });
 
-test('Universal education taxonomy includes all 6 categories and sanitizeId strips unsafe chars', () => {
+test('Universal education taxonomy includes all 6 categories, Diploma Power Technology, and sanitizeId strips unsafe chars', () => {
   const keys = Object.keys(EDUCATION_TAXONOMIES);
   assert.deepEqual(keys.sort(), ['college', 'diploma', 'madrasa', 'other', 'school', 'university']);
+  assert.equal(EDUCATION_TAXONOMIES.diploma.groups.includes('Power Technology'), true);
+  assert.equal(EDUCATION_TAXONOMIES.diploma.groups.includes('Health & Nursing'), false);
+  assert.equal(EDUCATION_TAXONOMIES.diploma.groups.includes('Textile & Graphics'), false);
+  const powerSubjects = getSuggestedSubjectsForStream('diploma', 'Power Technology');
+  assert.equal(powerSubjects.includes('Power Engineering Fundamentals'), true);
+  assert.equal(powerSubjects.includes('Thermodynamics & Heat Engines'), true);
   assert.equal(sanitizeId('note/../../$evil 123'), 'noteevil123');
 });
 
@@ -350,6 +358,80 @@ test('buildQuickNoteDraft rejects empty input and derives title from first line 
     assert.equal(built.payload.color, 'amber');
     assert.equal(built.payload.pinned, false);
   }
+});
+
+test('buildCommandPaletteResults searches sections, notes, and library chapter topics with filtering', () => {
+  const sections = [
+    { id: 'dashboard' as const, label: 'Home', description: 'Main dashboard', keywords: ['overview'] },
+    { id: 'focus' as const, label: 'Focus Zone', description: 'Pomodoro timer', keywords: ['pomodoro', 'stopwatch'] },
+    { id: 'notes' as const, label: 'Smart Notes', description: 'Digital notebook', keywords: ['notebook'] },
+  ];
+  const notes = [
+    {
+      id: 'n1',
+      ownerId: 'u1',
+      title: 'Kinematics Equations',
+      subject: 'Physics',
+      folder: 'Exam Prep',
+      color: 'blue' as const,
+      content: 'v = u + at and s = ut + 0.5at^2',
+      pinned: true,
+      createdAt: '',
+      updatedAt: '',
+    },
+  ];
+  const libraryResources = [
+    {
+      id: 'lib1',
+      title: 'Memory Mastery Guide',
+      author: 'Study Hub Press',
+      subject: 'Study Skills',
+      educationCategory: 'university' as const,
+      level: 'Undergraduate',
+      resourceType: 'book' as const,
+      language: 'en' as const,
+      description: 'Guide to long-term retention',
+      chapters: [
+        {
+          title: 'Active Recall Basics',
+          summary: 'Core active recall retrieval method',
+          content: 'Testing yourself strengthens retrieval pathways.',
+        },
+        {
+          title: 'Feynman Technique',
+          summary: 'Teach concepts in simple language',
+          content: 'Explain complex physics concepts simply.',
+        },
+      ],
+      published: true,
+      createdBy: 'admin',
+      createdAt: '',
+      updatedAt: '',
+    },
+  ];
+
+  // Empty query returns default items across all categories
+  const initial = buildCommandPaletteResults({ query: '', filter: 'all', sections, notes, libraryResources });
+  assert.equal(initial.some((r) => r.category === 'section'), true);
+  assert.equal(initial.some((r) => r.category === 'note'), true);
+  assert.equal(initial.some((r) => r.category === 'library'), true);
+
+  // Keyword match finds Focus Zone via "pomodoro"
+  const focusHits = buildCommandPaletteResults({ query: 'pomodoro', filter: 'all', sections, notes, libraryResources });
+  assert.equal(focusHits.length, 1);
+  assert.equal(focusHits[0].sectionId, 'focus');
+
+  // Chapter-level topic search finds chapter index 1 ("Feynman Technique")
+  const chapterHits = buildCommandPaletteResults({ query: 'feynman', filter: 'library', sections, notes, libraryResources });
+  assert.equal(chapterHits.length, 1);
+  assert.equal(chapterHits[0].resourceId, 'lib1');
+  assert.equal(chapterHits[0].chapterIndex, 1);
+  assert.equal(chapterHits[0].title, 'Feynman Technique');
+
+  // Note content search matches formula text when filtered to notes
+  const noteHits = buildCommandPaletteResults({ query: '0.5at^2', filter: 'note', sections, notes, libraryResources });
+  assert.equal(noteHits.length, 1);
+  assert.equal(noteHits[0].noteId, 'n1');
 });
 
 

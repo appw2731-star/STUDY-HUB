@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useStudyHub } from '../context/StudyHubContext';
 import { FloatingStudyBackdrop } from './FloatingStudyBackdrop';
+import { PWAInstallButton } from './PWAControls';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { LanguageCode } from '../types/study';
 
@@ -151,7 +152,8 @@ export const AuthScreen: React.FC = () => {
           </span>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
+          <PWAInstallButton compact langOverride={lang} />
           <div className="flex items-center p-1 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800">
             <button
               type="button"

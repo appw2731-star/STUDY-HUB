@@ -12,7 +12,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useStudyHub } from '../context/StudyHubContext';
-import { EDUCATION_TAXONOMIES } from '../utils/studyEngine';
+import { EDUCATION_TAXONOMIES, getSuggestedSubjectsForStream } from '../utils/studyEngine';
 import type { EducationCategory } from '../types/study';
 import { FloatingStudyBackdrop } from './FloatingStudyBackdrop';
 
@@ -37,12 +37,25 @@ export const OnboardingWizard: React.FC<{ onClose?: () => void }> = ({ onClose }
   const [category, setCategory] = useState<EducationCategory>(initialCat);
   const tax = EDUCATION_TAXONOMIES[category];
 
-  const [level, setLevel] = useState(profile?.level || tax.levels[0]);
-  const [board, setBoard] = useState(profile?.board || tax.boards[0]);
-  const [groupOrDepartment, setGroupOrDepartment] = useState(profile?.groupOrDepartment || tax.groups[0]);
-  const [semesterOrYear, setSemesterOrYear] = useState(profile?.semesterOrYear || tax.semesters[0]);
+  const [level, setLevel] = useState(
+    profile?.level && tax.levels.includes(profile.level) ? profile.level : tax.levels[0]
+  );
+  const [board, setBoard] = useState(
+    profile?.board && tax.boards.includes(profile.board) ? profile.board : tax.boards[0]
+  );
+  const [groupOrDepartment, setGroupOrDepartment] = useState(
+    profile?.groupOrDepartment && tax.groups.includes(profile.groupOrDepartment)
+      ? profile.groupOrDepartment
+      : tax.groups[0]
+  );
+  const [semesterOrYear, setSemesterOrYear] = useState(
+    profile?.semesterOrYear && tax.semesters.includes(profile.semesterOrYear)
+      ? profile.semesterOrYear
+      : tax.semesters[0]
+  );
+  const suggestedSubjects = getSuggestedSubjectsForStream(category, groupOrDepartment);
   const [subjects, setSubjects] = useState<string[]>(
-    profile?.subjects?.length ? profile.subjects : tax.defaultSubjects.slice(0, 4)
+    profile?.subjects?.length ? profile.subjects : suggestedSubjects.slice(0, 4)
   );
   const [customSubject, setCustomSubject] = useState('');
   const [saving, setSaving] = useState(false);
@@ -50,11 +63,17 @@ export const OnboardingWizard: React.FC<{ onClose?: () => void }> = ({ onClose }
   const handleSelectCategory = (nextCat: EducationCategory) => {
     setCategory(nextCat);
     const nextTax = EDUCATION_TAXONOMIES[nextCat];
+    const nextGroup = nextTax.groups[0];
     setLevel(nextTax.levels[0]);
     setBoard(nextTax.boards[0]);
-    setGroupOrDepartment(nextTax.groups[0]);
+    setGroupOrDepartment(nextGroup);
     setSemesterOrYear(nextTax.semesters[0]);
-    setSubjects(nextTax.defaultSubjects.slice(0, 4));
+    setSubjects(getSuggestedSubjectsForStream(nextCat, nextGroup).slice(0, 4));
+  };
+
+  const handleSelectGroup = (nextGroup: string) => {
+    setGroupOrDepartment(nextGroup);
+    setSubjects(getSuggestedSubjectsForStream(category, nextGroup).slice(0, 4));
   };
 
   const toggleSubject = (subj: string) => {
@@ -209,7 +228,7 @@ export const OnboardingWizard: React.FC<{ onClose?: () => void }> = ({ onClose }
               <select
                 id="ob-group"
                 value={groupOrDepartment}
-                onChange={(e) => setGroupOrDepartment(e.target.value)}
+                onChange={(e) => handleSelectGroup(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
                 {tax.groups.map((g) => (
@@ -247,7 +266,7 @@ export const OnboardingWizard: React.FC<{ onClose?: () => void }> = ({ onClose }
               Select the subjects you are currently studying. You can edit or add subjects anytime from Profile & Settings.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {Array.from(new Set([...tax.defaultSubjects, ...subjects])).map((subj) => {
+              {Array.from(new Set([...suggestedSubjects, ...subjects])).map((subj) => {
                 const active = subjects.includes(subj);
                 return (
                   <button

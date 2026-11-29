@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Moon,
   Network,
+  Search,
   Settings,
   Shield,
   Sun,
@@ -24,7 +25,8 @@ import { useStudyHub } from '../context/StudyHubContext';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { NavSection } from '../types/study';
 import { FloatingStudyBackdrop } from './FloatingStudyBackdrop';
-import { OfflineIndicator } from './PWAControls';
+import { OfflineIndicator, PWAInstallButton } from './PWAControls';
+import { CommandPalette } from './CommandPalette';
 
 interface NavItem {
   id: NavSection;
@@ -52,6 +54,7 @@ const NAV_ITEMS: NavItem[] = [
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { profile, activeSection, setActiveSection, isAdmin, setLanguage, setTheme, adminConfig } = useStudyHub();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const lang = profile?.language ?? 'en';
   const theme = profile?.theme ?? 'light';
@@ -91,7 +94,25 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </span>
         </div>
 
-        <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+        {/* Global Command Search Trigger */}
+        <div className="px-3 pt-3">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            aria-label={lang === 'bn' ? 'গ্লোবাল সার্চ খুলুন (Ctrl+K)' : 'Open global search (Ctrl+K)'}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/90 dark:bg-slate-800/70 text-xs font-medium text-slate-500 dark:text-slate-400 hover:border-indigo-300 dark:hover:border-indigo-700 hover:text-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2 min-w-0 truncate">
+              <Search className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" aria-hidden="true" />
+              <span className="truncate">{lang === 'bn' ? 'খুঁজুন…' : 'Quick search…'}</span>
+            </span>
+            <kbd className="font-mono-num text-[10px] font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+              Ctrl K
+            </kbd>
+          </button>
+        </div>
+
+        <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-3 space-y-1">
           {items.map((item) => {
             const Icon = item.icon;
             const active = activeSection === item.id;
@@ -177,6 +198,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 );
               })}
             </nav>
+            <div className="p-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+              <PWAInstallButton />
+            </div>
           </aside>
         </div>
       )}
@@ -218,8 +242,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             ))}
           </nav>
 
-          {/* Zone 3: Language & Theme Switcher */}
+          {/* Zone 3: Download App, Language & Theme Switcher */}
           <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton compact />
             <button
               type="button"
               onClick={() => void setLanguage(lang === 'en' ? 'bn' : 'en')}
@@ -281,6 +306,12 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           })}
         </nav>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onToggle={() => setPaletteOpen((prev) => !prev)}
+      />
 
       <OfflineIndicator />
     </div>

@@ -147,6 +147,38 @@ export const UNIVERSAL_LIBRARY_RESOURCES: LibraryResource[] = [
     ],
   },
   {
+    id: 'lib_diploma_power',
+    title: 'Power Technology & Thermal Engineering Guide',
+    author: 'BTEB Polytechnic Power Series',
+    subject: 'Power Engineering Fundamentals',
+    educationCategory: 'diploma',
+    level: 'Diploma in Engineering (Power Technology)',
+    resourceType: 'book',
+    language: 'bilingual',
+    description: 'Essential guide for Diploma Power Department covering IC engines, four-stroke cycles, steam boilers, power plants, hydraulics, and refrigeration.',
+    published: true,
+    createdBy: 'system',
+    createdAt: '2026-01-21T00:00:00Z',
+    updatedAt: '2026-01-21T00:00:00Z',
+    chapters: [
+      {
+        title: 'Chapter 1: IC Engines & Four-Stroke Power Cycles',
+        summary: 'Suction, compression, power, and exhaust strokes in petrol (Otto) and diesel engines.',
+        content: `An Internal Combustion (IC) engine converts chemical energy of fuel into mechanical power inside the cylinder.\n\nFour Strokes of an IC Engine:\n1. Suction (Intake) Stroke — Air-fuel mixture (or pure air in diesel) enters the cylinder.\n2. Compression Stroke — Piston moves from BDC to TDC, increasing pressure and temperature.\n3. Power (Expansion) Stroke — Ignition drives the piston downward to produce torque.\n4. Exhaust Stroke — Burned gases exit through the exhaust valve.\n\nবাংলা সারাংশ:\nপাওয়ার টেকনোলজিতে ফোর-স্ট্রোক ইঞ্জিনের চারটি ধাপ (সাকশন, কম্প্রেশন, পাওয়ার ও এক্সহস্ট) এবং অটো ও ডিজেল সাইকেলের দক্ষতা (Thermal Efficiency) নির্ণয় খুবই গুরুত্বপূর্ণ।`,
+      },
+      {
+        title: 'Chapter 2: Thermodynamics, Steam Boilers & Power Plants',
+        summary: 'First & Second Laws of Thermodynamics, Rankine cycle, steam turbines, and alternators.',
+        content: `First Law of Thermodynamics: Energy cannot be created or destroyed; dQ = dU + dW.\n\nThermal Power Plant Flow:\nBoiler (generates high-pressure steam) → Steam Turbine (converts thermal energy to mechanical rotation) → Alternator/Generator (produces electrical power) → Condenser → Feed Pump.\n\nKey Formulas:\n- Indicated Power (IP) = (P_m * L * A * N) / 60\n- Mechanical Efficiency = (Brake Power / Indicated Power) × 100%\n\nবাংলা টিপস: বয়লারের সেফটি ভালভ, প্রেশার গেজ ও ওয়াটার লেভেল ইন্ডিকেটরকে Boiler Mountings বলে।`,
+      },
+      {
+        title: 'Chapter 3: Hydraulics, Pumps & Refrigeration Basics',
+        summary: 'Bernoulli’s equation, centrifugal pumps, and vapor compression refrigeration cycle.',
+        content: `Bernoulli’s Equation (incompressible, steady flow):\nP/(ρg) + v^2/(2g) + z = constant\n\nVapor Compression Refrigeration Cycle (4 Components):\n1. Compressor — Raises refrigerant pressure and temperature.\n2. Condenser — Rejects heat to the surroundings.\n3. Expansion Valve — Drops pressure and temperature rapidly.\n4. Evaporator — Absorbs heat from the cooled space.\n\nCoefficient of Performance (COP) = Cooling Effect / Work Input.`,
+      },
+    ],
+  },
+  {
     id: 'lib_effective_learning',
     title: 'Evidence-Based Study Methods & Memory Mastery',
     author: 'STUDY HUB Learning Lab',

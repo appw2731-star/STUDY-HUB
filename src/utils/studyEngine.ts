@@ -1,4 +1,16 @@
-import type { EducationCategory, Flashcard, QuizResult, FocusSession, MindMapNode, MindMapEdge, StudyTask, NoteColor } from '../types/study';
+import type {
+  EducationCategory,
+  Flashcard,
+  QuizResult,
+  FocusSession,
+  MindMapNode,
+  MindMapEdge,
+  StudyTask,
+  NoteColor,
+  NavSection,
+  SmartNote,
+  LibraryResource,
+} from '../types/study';
 
 export interface EducationTaxonomy {
   id: EducationCategory;
@@ -10,6 +22,7 @@ export interface EducationTaxonomy {
   groups: string[];
   semesters: string[];
   defaultSubjects: string[];
+  departmentSubjects?: Record<string, string[]>;
 }
 
 export const EDUCATION_TAXONOMIES: Record<EducationCategory, EducationTaxonomy> = {
@@ -17,69 +30,147 @@ export const EDUCATION_TAXONOMIES: Record<EducationCategory, EducationTaxonomy> 
     id: 'school',
     labelEn: 'School',
     labelBn: 'স্কুল',
-    subtitleEn: 'Primary, Middle & High School (Grades 1–10)',
-    levels: ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10 / O-Level', 'Middle School', 'High School'],
-    boards: ['National Curriculum (NCTB)', 'Cambridge / Edexcel', 'CBSE / ICSE', 'State / Regional Board', 'International Baccalaureate (IB)'],
-    groups: ['General', 'Science', 'Business Studies', 'Humanities / Arts'],
-    semesters: ['Term 1', 'Term 2', 'Annual / Board Exam Year'],
-    defaultSubjects: ['Mathematics', 'General Science', 'Physics', 'English', 'Bengali', 'History & Geography', 'ICT'],
+    subtitleEn: 'High School & Secondary (Classes 6–10)',
+    levels: ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10 / SSC'],
+    boards: ['National Curriculum (NCTB)', 'English Version / O-Level'],
+    groups: ['General', 'Science', 'Business Studies', 'Humanities'],
+    semesters: ['Term 1', 'Term 2', 'Annual / Board Exam'],
+    defaultSubjects: ['Mathematics', 'General Science', 'Physics', 'English', 'Bengali', 'ICT'],
   },
   college: {
     id: 'college',
     labelEn: 'College',
     labelBn: 'কলেজ',
-    subtitleEn: 'Higher Secondary / A-Level / Pre-University',
-    levels: ['Class 11 / HSC 1st Year', 'Class 12 / HSC 2nd Year', 'A-Level AS', 'A-Level A2', 'Pre-University'],
-    boards: ['National Higher Secondary Board', 'Cambridge International', 'Edexcel', 'IB Diploma'],
-    groups: ['Science', 'Commerce / Business', 'Humanities'],
-    semesters: ['1st Year', '2nd Year', 'Admission Prep'],
-    defaultSubjects: ['Higher Mathematics', 'Physics', 'Chemistry', 'Biology', 'ICT', 'Accounting', 'Economics', 'English'],
+    subtitleEn: 'Higher Secondary (HSC / A-Level)',
+    levels: ['HSC 1st Year (Class 11)', 'HSC 2nd Year (Class 12)', 'Admission Prep'],
+    boards: ['National Higher Secondary Board', 'Cambridge / Edexcel'],
+    groups: ['Science', 'Business Studies', 'Humanities'],
+    semesters: ['1st Year', '2nd Year', 'Board Exam'],
+    defaultSubjects: ['Higher Mathematics', 'Physics', 'Chemistry', 'Biology', 'ICT', 'English'],
   },
   university: {
     id: 'university',
     labelEn: 'University',
     labelBn: 'বিশ্ববিদ্যালয়',
-    subtitleEn: 'Undergraduate, Honours, Masters & Research',
-    levels: ['Undergraduate (BSc / BA / BBA)', 'Honours', 'Graduate (MSc / MA / MBA)', 'PhD / Research'],
-    boards: ['Public University', 'Private University', 'National University', 'International University'],
-    groups: ['Computer Science & Engineering', 'Electrical & Mechanical', 'Medicine & Life Sciences', 'Business & Economics', 'Law & Social Sciences', 'Arts & Literature'],
-    semesters: ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Year 3', 'Final Year'],
-    defaultSubjects: ['Data Structures & Algorithms', 'Calculus & Linear Algebra', 'Statistics', 'Macroeconomics', 'Academic Writing', 'Research Methodology'],
+    subtitleEn: 'Undergraduate, Honours & Masters',
+    levels: ['Undergraduate (BSc / BA / BBA)', 'Honours', 'Masters (MSc / MA / MBA)'],
+    boards: ['Public University', 'Private University', 'National University'],
+    groups: ['Computer Science & Engineering', 'Electrical & Mechanical', 'Business & Economics', 'Arts & Social Sciences'],
+    semesters: ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Final Year'],
+    defaultSubjects: ['Data Structures & Algorithms', 'Calculus & Linear Algebra', 'Statistics', 'English', 'Research Methodology'],
   },
   madrasa: {
     id: 'madrasa',
     labelEn: 'Madrasa',
     labelBn: 'মাদ্রাসা',
-    subtitleEn: 'Alia & Qawmi Streams (Dakhil, Alim, Fazil, Kamil)',
-    levels: ['Ebtedayee', 'Dakhil', 'Alim', 'Fazil', 'Kamil', 'Hifz & Kitab'],
-    boards: ['Madrasa Education Board', 'Befaq / Qawmi Board', 'Islamic Arabic University', 'International Islamic Academy'],
-    groups: ['General / Islamic Studies', 'Science', 'Muzabbid / Qiraat', 'Hifzul Quran & Hadith'],
+    subtitleEn: 'Alia & Qawmi (Dakhil, Alim, Fazil, Kamil)',
+    levels: ['Dakhil', 'Alim', 'Fazil', 'Kamil'],
+    boards: ['Madrasa Education Board', 'Befaq / Qawmi Board'],
+    groups: ['General / Islamic Studies', 'Science', 'Muzabbid / Hifz'],
     semesters: ['1st Year', '2nd Year', 'Final Year'],
-    defaultSubjects: ['Quran Majid & Tajweed', 'Al-Hadith', 'Al-Fiqh & Usul', 'Arabic Grammar (Nahw & Sarf)', 'Mathematics', 'English', 'General Science'],
+    defaultSubjects: ['Quran Majid & Tajweed', 'Al-Hadith', 'Al-Fiqh & Usul', 'Arabic Grammar (Nahw & Sarf)', 'Mathematics', 'English'],
   },
   diploma: {
     id: 'diploma',
     labelEn: 'Diploma',
     labelBn: 'ডিপ্লোমা',
-    subtitleEn: 'Polytechnic, Engineering, Medical & Vocational',
-    levels: ['Diploma in Engineering', 'Diploma in Nursing / Medical Tech', 'Diploma in Agriculture', 'Vocational Certification'],
-    boards: ['Technical Education Board (BTEB)', 'Polytechnic Institute', 'Vocational Training Council'],
-    groups: ['Computer Technology', 'Electrical Technology', 'Civil Technology', 'Mechanical Technology', 'Textile & Graphics', 'Health & Nursing'],
-    semesters: ['1st Semester', '2nd Semester', '3rd Semester', '4th Semester', '5th–8th Semester'],
-    defaultSubjects: ['Engineering Drawing', 'Basic Electronics', 'Programming Fundamentals', 'Applied Mathematics', 'Workshop Practice', 'Digital Logic'],
+    subtitleEn: 'Polytechnic Engineering (Power, Computer, Electrical, Civil, Mechanical)',
+    levels: ['Diploma in Engineering'],
+    boards: ['Technical Education Board (BTEB)', 'Polytechnic Institute'],
+    groups: [
+      'Power Technology',
+      'Computer Technology',
+      'Electrical Technology',
+      'Civil Technology',
+      'Mechanical Technology',
+    ],
+    semesters: [
+      '1st Semester',
+      '2nd Semester',
+      '3rd Semester',
+      '4th Semester',
+      '5th Semester',
+      '6th Semester',
+      '7th Semester',
+      '8th Semester',
+    ],
+    defaultSubjects: [
+      'Power Engineering Fundamentals',
+      'Thermodynamics & Heat Engines',
+      'Automobile & IC Engines',
+      'Power Plant Engineering',
+      'Fluid Mechanics & Hydraulics',
+      'Engineering Drawing',
+      'Applied Mathematics',
+    ],
+    departmentSubjects: {
+      'Power Technology': [
+        'Power Engineering Fundamentals',
+        'Thermodynamics & Heat Engines',
+        'Automobile & IC Engines',
+        'Power Plant Engineering',
+        'Fluid Mechanics & Hydraulics',
+        'Refrigeration & Air Conditioning',
+        'Electrical Machines',
+        'Engineering Drawing',
+      ],
+      'Computer Technology': [
+        'Programming Fundamentals',
+        'Data Structures & Algorithms',
+        'Digital Logic',
+        'Database Management',
+        'Web Development',
+        'Applied Mathematics',
+      ],
+      'Electrical Technology': [
+        'Electrical Circuits',
+        'Basic Electronics',
+        'Electrical Machines',
+        'Power Generation & Transmission',
+        'Engineering Drawing',
+        'Applied Mathematics',
+      ],
+      'Civil Technology': [
+        'Engineering Drawing',
+        'Surveying',
+        'Structural Mechanics',
+        'Construction Materials',
+        'Fluid Mechanics',
+        'Applied Mathematics',
+      ],
+      'Mechanical Technology': [
+        'Thermodynamics',
+        'Workshop Practice',
+        'Machine Shop Practice',
+        'Fluid Mechanics',
+        'Engineering Drawing',
+        'Applied Mathematics',
+      ],
+    },
   },
   other: {
     id: 'other',
     labelEn: 'Independent Learner',
     labelBn: 'স্বাধীন শিক্ষার্থী',
-    subtitleEn: 'Self-paced Skills, Competitive Exams & Lifelong Learning',
-    levels: ['Beginner', 'Intermediate', 'Advanced', 'Competitive Exam Candidate'],
-    boards: ['Self-Directed', 'Professional Certification', 'Job & Civil Service Prep', 'Language Mastery'],
-    groups: ['Software & AI', 'Design & Creative', 'Languages (English / Arabic / Bengali)', 'Finance & Entrepreneurship', 'General Knowledge'],
+    subtitleEn: 'Job Prep, Skills & Self-Paced Learning',
+    levels: ['Beginner', 'Intermediate', 'Job & Competitive Exam'],
+    boards: ['Self-Directed', 'Job & BCS Prep'],
+    groups: ['Software & IT', 'Languages (English / Arabic / Bengali)', 'General Knowledge'],
     semesters: ['30-Day Sprint', '90-Day Track', 'Ongoing Mastery'],
-    defaultSubjects: ['Critical Thinking', 'Software Engineering', 'English Communication', 'Financial Literacy', 'World History', 'Data Analysis'],
+    defaultSubjects: ['Critical Thinking', 'English Communication', 'Software Engineering', 'General Knowledge'],
   },
 };
+
+export function getSuggestedSubjectsForStream(
+  category: EducationCategory,
+  groupOrDepartment?: string
+): string[] {
+  const tax = EDUCATION_TAXONOMIES[category];
+  if (groupOrDepartment && tax.departmentSubjects?.[groupOrDepartment]) {
+    return tax.departmentSubjects[groupOrDepartment];
+  }
+  return tax.defaultSubjects;
+}
 
 // Synchronized validation constants with firebase-blueprint.json
 export const VALIDATION_LIMITS = {
@@ -731,6 +822,212 @@ export function buildQuickNoteDraft(input: {
       pinned: false,
     },
   };
+}
+
+export type CommandCategory = 'section' | 'note' | 'library';
+export type CommandFilter = 'all' | CommandCategory;
+
+export interface CommandSectionEntry {
+  id: NavSection;
+  label: string;
+  secondaryLabel?: string;
+  description: string;
+  keywords: string[];
+}
+
+export interface CommandPaletteItem {
+  uid: string;
+  category: CommandCategory;
+  title: string;
+  subtitle: string;
+  snippet?: string;
+  score: number;
+  sectionId?: NavSection;
+  noteId?: string;
+  resourceId?: string;
+  chapterIndex?: number;
+}
+
+function buildMatchSnippet(text: string, queryLower: string, maxLen = 96): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  if (!queryLower) {
+    return clean.length > maxLen ? `${clean.slice(0, maxLen - 1).trimEnd()}…` : clean;
+  }
+  const idx = clean.toLowerCase().indexOf(queryLower);
+  if (idx === -1) {
+    return clean.length > maxLen ? `${clean.slice(0, maxLen - 1).trimEnd()}…` : clean;
+  }
+  const start = Math.max(0, idx - 26);
+  const end = Math.min(clean.length, start + maxLen);
+  const prefix = start > 0 ? '…' : '';
+  const suffix = end < clean.length ? '…' : '';
+  return `${prefix}${clean.slice(start, end).trim()}${suffix}`;
+}
+
+/**
+ * Ranks and filters global command-palette results across study sections,
+ * user notes, and library resources + chapter topics.
+ */
+export function buildCommandPaletteResults(params: {
+  query: string;
+  filter: CommandFilter;
+  sections: CommandSectionEntry[];
+  notes: SmartNote[];
+  libraryResources: LibraryResource[];
+}): CommandPaletteItem[] {
+  const q = params.query.trim().toLowerCase();
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+  const results: CommandPaletteItem[] = [];
+
+  const matchesAllTokens = (haystack: string): boolean => {
+    if (tokens.length === 0) return true;
+    const lower = haystack.toLowerCase();
+    return tokens.every((tok) => lower.includes(tok));
+  };
+
+  // 1. Study Sections
+  if (params.filter === 'all' || params.filter === 'section') {
+    const sectionLimit = q ? params.sections.length : 6;
+    let added = 0;
+    for (const sec of params.sections) {
+      const combined = `${sec.label} ${sec.secondaryLabel ?? ''} ${sec.description} ${sec.keywords.join(' ')}`;
+      if (!matchesAllTokens(combined)) continue;
+
+      let score = 60;
+      if (q) {
+        const labelLower = sec.label.toLowerCase();
+        const secLower = (sec.secondaryLabel ?? '').toLowerCase();
+        if (labelLower === q || secLower === q) score = 120;
+        else if (labelLower.startsWith(q) || secLower.startsWith(q)) score = 105;
+        else if (labelLower.includes(q) || secLower.includes(q)) score = 90;
+        else if (sec.keywords.some((k) => k.toLowerCase().includes(q))) score = 82;
+        else score = 70;
+      } else {
+        if (added >= sectionLimit) continue;
+        score = 100 - added;
+        added += 1;
+      }
+
+      results.push({
+        uid: `section:${sec.id}`,
+        category: 'section',
+        title: sec.label,
+        subtitle: sec.description,
+        score,
+        sectionId: sec.id,
+      });
+    }
+  }
+
+  // 2. Smart Notes
+  if (params.filter === 'all' || params.filter === 'note') {
+    const noteLimit = q ? 10 : 4;
+    const noteMatches: CommandPaletteItem[] = [];
+
+    for (const note of params.notes) {
+      const combined = `${note.title} ${note.subject} ${note.folder} ${note.content}`;
+      if (!matchesAllTokens(combined)) continue;
+
+      let score = 55;
+      if (q) {
+        const titleLower = note.title.toLowerCase();
+        const subjLower = note.subject.toLowerCase();
+        if (titleLower === q) score = 115;
+        else if (titleLower.startsWith(q)) score = 102;
+        else if (titleLower.includes(q)) score = 88;
+        else if (subjLower.includes(q) || note.folder.toLowerCase().includes(q)) score = 76;
+        else score = 66;
+      } else {
+        score = note.pinned ? 85 : 75;
+      }
+
+      noteMatches.push({
+        uid: `note:${note.id}`,
+        category: 'note',
+        title: note.title,
+        subtitle: `${note.subject} · ${note.folder}`,
+        snippet: buildMatchSnippet(note.content, q),
+        score,
+        sectionId: 'notes',
+        noteId: note.id,
+      });
+    }
+
+    noteMatches.sort((a, b) => b.score - a.score);
+    results.push(...noteMatches.slice(0, noteLimit));
+  }
+
+  // 3. Library Resources & Chapter Topics
+  if (params.filter === 'all' || params.filter === 'library') {
+    const libLimit = q ? 12 : 4;
+    const libMatches: CommandPaletteItem[] = [];
+
+    for (const res of params.libraryResources) {
+      const resCombined = `${res.title} ${res.subject} ${res.author} ${res.description} ${res.level ?? ''}`;
+      const resMatches = matchesAllTokens(resCombined);
+
+      let matchedChapterIdx = -1;
+      let matchedChapterTitle = '';
+      let matchedChapterContent = '';
+
+      if (q) {
+        for (let i = 0; i < res.chapters.length; i++) {
+          const ch = res.chapters[i];
+          const chCombined = `${ch.title} ${ch.summary} ${ch.content} ${res.subject} ${res.title}`;
+          if (matchesAllTokens(chCombined)) {
+            const directInChapter = tokens.every((tok) =>
+              `${ch.title} ${ch.summary} ${ch.content}`.toLowerCase().includes(tok)
+            );
+            if (directInChapter) {
+              matchedChapterIdx = i;
+              matchedChapterTitle = ch.title;
+              matchedChapterContent = ch.summary || ch.content;
+              break;
+            }
+          }
+        }
+      }
+
+      if (!resMatches && matchedChapterIdx === -1) continue;
+
+      let score = 50;
+      if (q) {
+        const titleLower = res.title.toLowerCase();
+        const chTitleLower = matchedChapterTitle.toLowerCase();
+        if (titleLower === q || chTitleLower === q) score = 112;
+        else if (titleLower.startsWith(q) || chTitleLower.startsWith(q)) score = 98;
+        else if (titleLower.includes(q) || chTitleLower.includes(q)) score = 86;
+        else if (res.subject.toLowerCase().includes(q)) score = 78;
+        else score = 68;
+      } else {
+        score = 70;
+      }
+
+      const isChapterHit = matchedChapterIdx >= 0 && !res.title.toLowerCase().includes(q);
+      libMatches.push({
+        uid: `library:${res.id}:${matchedChapterIdx >= 0 ? matchedChapterIdx : 0}`,
+        category: 'library',
+        title: isChapterHit ? matchedChapterTitle : res.title,
+        subtitle: isChapterHit
+          ? `${res.title} · ${res.subject}`
+          : `${res.subject} · ${res.author} · ${res.chapters.length} chapters`,
+        snippet: buildMatchSnippet(
+          isChapterHit ? matchedChapterContent : res.description,
+          q
+        ),
+        score,
+        sectionId: 'library',
+        resourceId: res.id,
+        chapterIndex: matchedChapterIdx >= 0 ? matchedChapterIdx : 0,
+      });
+    }
+
+    libMatches.sort((a, b) => b.score - a.score);
+    results.push(...libMatches.slice(0, libLimit));
+  }
+
+  return results;
 }
 
 

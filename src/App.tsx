@@ -7,6 +7,8 @@ import React from 'react';
 import { BookOpen } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { StudyHubProvider, useStudyHub } from './context/StudyHubContext';
+import { ServiceWorkerUpdateProvider } from './context/ServiceWorkerUpdateContext';
+import { ServiceWorkerUpdatePrompt } from './components/ServiceWorkerUpdatePrompt';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthScreen } from './components/AuthScreen';
 import { OnboardingWizard } from './components/OnboardingWizard';
@@ -127,7 +129,10 @@ export default function App() {
   return (
     <ErrorBoundary>
       <StudyHubProvider>
-        <StudyHubAppContent />
+        <ServiceWorkerUpdateProvider>
+          <StudyHubAppContent />
+          <ServiceWorkerUpdatePrompt />
+        </ServiceWorkerUpdateProvider>
       </StudyHubProvider>
     </ErrorBoundary>
   );

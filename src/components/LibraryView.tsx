@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Bookmark,
@@ -20,12 +20,31 @@ export const LibraryView: React.FC = () => {
     toggleBookmarkResource,
     markResourceRead,
     toggleDownloadOffline,
+    downloadAllResourcesOffline,
+    selectedLibraryTarget,
+    clearSelectedLibraryTarget,
   } = useStudyHub();
 
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState<'all' | 'bookmarks' | 'offline' | EducationCategory>('all');
   const [activeResource, setActiveResource] = useState<LibraryResource | null>(null);
   const [activeChapterIdx, setActiveChapterIdx] = useState(0);
+  const [cachingAll, setCachingAll] = useState(false);
+
+  useEffect(() => {
+    if (!selectedLibraryTarget) return;
+    const found = libraryResources.find((r) => r.id === selectedLibraryTarget.resourceId);
+    if (found) {
+      const safeIdx = Math.max(
+        0,
+        Math.min(found.chapters.length - 1, selectedLibraryTarget.chapterIndex)
+      );
+      setActiveResource(found);
+      setActiveChapterIdx(safeIdx);
+      void markResourceRead(found.id);
+    }
+    clearSelectedLibraryTarget();
+  }, [selectedLibraryTarget, libraryResources, markResourceRead, clearSelectedLibraryTarget]);
 
   const bookmarks = profile?.bookmarkedResources ?? [];
   const recents = profile?.recentResources ?? [];
@@ -217,32 +236,67 @@ export const LibraryView: React.FC = () => {
         </div>
       </section>
 
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-2">
-        {[
-          { id: 'all' as const, label: `All (${libraryResources.length})` },
-          { id: 'bookmarks' as const, label: `Bookmarked (${bookmarks.length})` },
-          { id: 'offline' as const, label: `Offline Saved (${downloadedResourceIds.length})` },
-          { id: 'school' as const, label: 'School' },
-          { id: 'college' as const, label: 'College' },
-          { id: 'university' as const, label: 'University' },
-          { id: 'madrasa' as const, label: 'Madrasa' },
-          { id: 'diploma' as const, label: 'Diploma' },
-          { id: 'other' as const, label: 'Skills' },
-        ].map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setCatFilter(f.id)}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
-              catFilter === f.id
-                ? 'bg-sky-600 text-white'
-                : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
+      {/* Filter Bar + One-Click Save All Offline */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { id: 'all' as const, label: `All (${libraryResources.length})` },
+            { id: 'bookmarks' as const, label: `Bookmarked (${bookmarks.length})` },
+            { id: 'offline' as const, label: `Offline Saved (${downloadedResourceIds.length})` },
+            { id: 'school' as const, label: 'School' },
+            { id: 'college' as const, label: 'College' },
+            { id: 'university' as const, label: 'University' },
+            { id: 'madrasa' as const, label: 'Madrasa' },
+            { id: 'diploma' as const, label: 'Diploma' },
+            { id: 'other' as const, label: 'Skills' },
+          ].map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setCatFilter(f.id)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                catFilter === f.id
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          disabled={cachingAll || downloadedResourceIds.length >= libraryResources.length}
+          onClick={async () => {
+            setCachingAll(true);
+            try {
+              await downloadAllResourcesOffline();
+            } finally {
+              setCachingAll(false);
+            }
+          }}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+            downloadedResourceIds.length >= libraryResources.length
+              ? 'bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+              : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+          }`}
+        >
+          {downloadedResourceIds.length >= libraryResources.length ? (
+            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+          ) : (
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+          )}
+          {downloadedResourceIds.length >= libraryResources.length
+            ? profile?.language === 'bn'
+              ? `সব ${libraryResources.length}টি বই অফলাইনে সেভ আছে`
+              : `All ${libraryResources.length} Books Offline Ready`
+            : cachingAll
+              ? 'Saving…'
+              : profile?.language === 'bn'
+                ? 'সব বই অফলাইনে সেভ করুন'
+                : 'Save All Offline'}
+        </button>
       </div>
 
       {/* Resource Cards */}

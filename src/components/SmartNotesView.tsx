@@ -23,10 +23,10 @@ const NOTE_COLORS: Array<{ id: NoteColor; swatch: string; ring: string; bg: stri
 ];
 
 export const SmartNotesView: React.FC = () => {
-  const { notes, profile, saveNote, deleteNote } = useStudyHub();
+  const { notes, profile, saveNote, deleteNote, selectedNoteId, clearSelectedNoteId } = useStudyHub();
   const [search, setSearch] = useState('');
   const [activeFolder, setActiveFolder] = useState<string>('All');
-  const [selectedId, setSelectedId] = useState<string | null>(notes[0]?.id ?? null);
+  const [selectedId, setSelectedId] = useState<string | null>(selectedNoteId ?? notes[0]?.id ?? null);
 
   // Editor State
   const [title, setTitle] = useState('');
@@ -77,11 +77,21 @@ export const SmartNotesView: React.FC = () => {
   };
 
   useEffect(() => {
+    if (selectedNoteId) {
+      const target = notes.find((n) => n.id === selectedNoteId);
+      if (target) {
+        setActiveFolder('All');
+        setSearch('');
+        loadNoteIntoEditor(target);
+      }
+      clearSelectedNoteId();
+      return;
+    }
     if (selectedId) {
       const found = notes.find((n) => n.id === selectedId);
       if (found) loadNoteIntoEditor(found);
     }
-  }, []);
+  }, [selectedNoteId, clearSelectedNoteId]);
 
   const startNewNote = () => {
     setSelectedId(null);

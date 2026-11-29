@@ -382,6 +382,12 @@ interface StudyHubContextValue {
   profile: UserProfile | null;
   activeSection: NavSection;
   setActiveSection: (s: NavSection) => void;
+  selectedNoteId: string | null;
+  openNoteById: (noteId: string) => void;
+  clearSelectedNoteId: () => void;
+  selectedLibraryTarget: { resourceId: string; chapterIndex: number } | null;
+  openLibraryTopic: (resourceId: string, chapterIndex?: number) => void;
+  clearSelectedLibraryTarget: () => void;
   showOnboarding: boolean;
   setShowOnboarding: (v: boolean) => void;
 
@@ -432,6 +438,7 @@ interface StudyHubContextValue {
   toggleBookmarkResource: (resourceId: string) => Promise<void>;
   markResourceRead: (resourceId: string) => Promise<void>;
   toggleDownloadOffline: (resource: LibraryResource) => Promise<boolean>;
+  downloadAllResourcesOffline: () => Promise<number>;
   clearOfflineCache: () => Promise<void>;
 
   // Community
@@ -458,7 +465,30 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const profileRef = useRef<UserProfile | null>(null);
   profileRef.current = profile;
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
+  const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [selectedLibraryTarget, setSelectedLibraryTarget] = useState<{
+    resourceId: string;
+    chapterIndex: number;
+  } | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
+
+  const openNoteById = useCallback((noteId: string) => {
+    setSelectedNoteId(noteId);
+    setActiveSection('notes');
+  }, []);
+
+  const clearSelectedNoteId = useCallback(() => {
+    setSelectedNoteId(null);
+  }, []);
+
+  const openLibraryTopic = useCallback((resourceId: string, chapterIndex = 0) => {
+    setSelectedLibraryTarget({ resourceId, chapterIndex });
+    setActiveSection('library');
+  }, []);
+
+  const clearSelectedLibraryTarget = useCallback(() => {
+    setSelectedLibraryTarget(null);
+  }, []);
 
   const [notes, setNotes] = useState<SmartNote[]>([]);
   const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
@@ -608,7 +638,15 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     setQuizzes(storedQuizzes.filter((q) => q.ownerId === uid).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     setFocusSessions(storedSessions.filter((s) => s.ownerId === uid).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
-    setDownloadedResourceIds(storedDownloads.map((d) => d.id));
+    if (storedDownloads.length === 0) {
+      // Automatically cache built-in study library in IndexedDB so reading works offline right away
+      for (const res of UNIVERSAL_LIBRARY_RESOURCES) {
+        await idbPut('downloads', res.id, res);
+      }
+      setDownloadedResourceIds(UNIVERSAL_LIBRARY_RESOURCES.map((r) => r.id));
+    } else {
+      setDownloadedResourceIds(storedDownloads.map((d) => d.id));
+    }
     if (storedPosts.length > 0) {
       setCommunityPosts((prev) => {
         const map = new Map(prev.map((p) => [p.id, p]));
@@ -621,9 +659,15 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
-  // Support ?autostart=1 for instant workspace preview & automated testing
+  // Support ?autostart=1 and persistent offline sessions for instant offline workspace access
   const enterOfflineWorkspace = useCallback(async () => {
     setIsOfflineGuest(true);
+    setAuthReady(true);
+    try {
+      window.localStorage.setItem('studyhub_offline_session', '1');
+    } catch {
+      // Ignore storage restrictions
+    }
     const params = new URLSearchParams(window.location.search);
     const auto = params.get('autostart') === '1';
     const wantOnboarding = params.get('onboarding') === '1';
@@ -637,14 +681,28 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('autostart') === '1') {
+    const hasSavedOfflineSession = (() => {
+      try {
+        return window.localStorage.getItem('studyhub_offline_session') === '1';
+      } catch {
+        return false;
+      }
+    })();
+    const isDeviceOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+    if (params.get('autostart') === '1' || hasSavedOfflineSession || isDeviceOffline) {
       void enterOfflineWorkspace();
     }
   }, [enterOfflineWorkspace]);
 
-  // Listen to Firebase Auth state
+  // Listen to Firebase Auth state (with offline safety timeout so app never hangs without internet)
   useEffect(() => {
+    const offlineFallbackTimer = window.setTimeout(() => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setAuthReady(true);
+      }
+    }, 2000);
     const unsub = onAuthStateChanged(auth, async (user) => {
+      window.clearTimeout(offlineFallbackTimer);
       setFirebaseUser(user);
       setAuthReady(true);
 
@@ -734,7 +792,10 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
     });
 
-    return () => unsub();
+    return () => {
+      window.clearTimeout(offlineFallbackTimer);
+      unsub();
+    };
   }, [hydrateFromIndexedDB]);
 
   // Live Firestore subscriptions when signed in
@@ -1021,6 +1082,11 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const logout = useCallback(async () => {
     if (firebaseUser) {
       await fbSignOut(auth);
+    }
+    try {
+      window.localStorage.removeItem('studyhub_offline_session');
+    } catch {
+      // Ignore
     }
     setIsOfflineGuest(false);
     setProfile(null);
@@ -1574,6 +1640,15 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return true;
   }, []);
 
+  const downloadAllResourcesOffline = useCallback(async () => {
+    for (const resource of libraryResources) {
+      await idbPut('downloads', resource.id, resource);
+    }
+    const allIds = libraryResources.map((r) => r.id);
+    setDownloadedResourceIds(allIds);
+    return allIds.length;
+  }, [libraryResources]);
+
   const clearOfflineCache = useCallback(async () => {
     await idbClearAll();
     setDownloadedResourceIds([]);
@@ -1839,6 +1914,12 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       profile,
       activeSection,
       setActiveSection,
+      selectedNoteId,
+      openNoteById,
+      clearSelectedNoteId,
+      selectedLibraryTarget,
+      openLibraryTopic,
+      clearSelectedLibraryTarget,
       showOnboarding,
       setShowOnboarding,
       notes,
@@ -1879,6 +1960,7 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleBookmarkResource,
       markResourceRead,
       toggleDownloadOffline,
+      downloadAllResourcesOffline,
       clearOfflineCache,
       createCommunityPost,
       upvoteCommunityPost,
@@ -1896,6 +1978,12 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       isAdmin,
       profile,
       activeSection,
+      selectedNoteId,
+      openNoteById,
+      clearSelectedNoteId,
+      selectedLibraryTarget,
+      openLibraryTopic,
+      clearSelectedLibraryTarget,
       showOnboarding,
       notes,
       flashcards,
@@ -1935,6 +2023,7 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleBookmarkResource,
       markResourceRead,
       toggleDownloadOffline,
+      downloadAllResourcesOffline,
       clearOfflineCache,
       createCommunityPost,
       upvoteCommunityPost,
