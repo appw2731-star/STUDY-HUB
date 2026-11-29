@@ -1,0 +1,6 @@
+{
+  "name": "STUDY HUB",
+  "description": "Learn Anything. Grow Everywhere. A universal 3D educational platform with AI Teacher, Doubt Solver, Smart Notes, Flashcards, Mind Maps, Quiz Maker, Study Planner, Focus Zone, Library, Community, and Career Explorer for learners of every level.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

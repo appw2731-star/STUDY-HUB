@@ -1,0 +1,302 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student account profile, universal education preferences, XP/gamification stats, and settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 600 },
+        "educationCategory": {
+          "type": "string",
+          "enum": ["school", "college", "university", "madrasa", "diploma", "other"]
+        },
+        "level": { "type": "string", "maxLength": 100 },
+        "board": { "type": "string", "maxLength": 120 },
+        "groupOrDepartment": { "type": "string", "maxLength": 120 },
+        "semesterOrYear": { "type": "string", "maxLength": 80 },
+        "subjects": { "type": "array", "description": "Up to 20 selected subjects." },
+        "onboardingCompleted": { "type": "boolean" },
+        "language": { "type": "string", "enum": ["en", "bn"] },
+        "theme": { "type": "string", "enum": ["light", "dark"] },
+        "xp": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "dailyGoalMinutes": { "type": "number" },
+        "todayMinutes": { "type": "number" },
+        "badges": { "type": "array", "description": "Up to 30 unlocked badge IDs." },
+        "bookmarkedResources": { "type": "array", "description": "Up to 100 bookmarked library IDs." },
+        "recentResources": { "type": "array", "description": "Up to 20 recently read library IDs." },
+        "notificationsEnabled": { "type": "boolean" },
+        "privacyPublicProfile": { "type": "boolean" },
+        "aiDetailLevel": { "type": "string", "enum": ["concise", "balanced", "deep"] },
+        "reducedMotion": { "type": "boolean" },
+        "fontScale": { "type": "string", "enum": ["normal", "large"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "educationCategory", "onboardingCompleted", "language", "theme", "xp", "streakDays", "createdAt", "updatedAt"]
+    },
+    "SmartNote": {
+      "title": "SmartNote",
+      "description": "Student digital notebook entry with folder, color, markdown content, and optional sketch.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "folder": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "color": { "type": "string", "enum": ["purple", "blue", "emerald", "orange", "cyan", "pink", "amber"] },
+        "content": { "type": "string", "maxLength": 30000 },
+        "sketchDataUrl": { "type": "string", "maxLength": 200000 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "subject", "folder", "color", "content", "createdAt", "updatedAt"]
+    },
+    "Flashcard": {
+      "title": "Flashcard",
+      "description": "Spaced-repetition SM-2 flashcard for active recall.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deck": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "front": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "back": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "easeFactor": { "type": "number" },
+        "intervalDays": { "type": "number" },
+        "repetitions": { "type": "number" },
+        "nextReviewAt": { "type": "number" },
+        "important": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "deck", "subject", "front", "back", "easeFactor", "intervalDays", "repetitions", "nextReviewAt", "createdAt", "updatedAt"]
+    },
+    "MindMap": {
+      "title": "MindMap",
+      "description": "Topic-based editable visual mind map.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "nodes": { "type": "array", "description": "Up to 50 visual nodes." },
+        "edges": { "type": "array", "description": "Up to 80 directed edges." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "subject", "nodes", "edges", "createdAt", "updatedAt"]
+    },
+    "StudyTask": {
+      "title": "StudyTask",
+      "description": "Study planner task, daily timetable slot, and reminder.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "dayOfWeek": { "type": "string", "enum": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] },
+        "startTime": { "type": "string", "maxLength": 20 },
+        "dueDate": { "type": "string", "maxLength": 30 },
+        "priority": { "type": "string", "enum": ["low", "medium", "high", "urgent"] },
+        "completed": { "type": "boolean" },
+        "reminderEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "subject", "dayOfWeek", "priority", "completed", "createdAt", "updatedAt"]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "Completed AI Quiz or Timed Exam score record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "score": { "type": "number" },
+        "total": { "type": "number" },
+        "durationSec": { "type": "number" },
+        "weakTopics": { "type": "array", "description": "Up to 20 weak topic tags." },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "subject", "score", "total", "durationSec", "weakTopics", "createdAt"]
+    },
+    "FocusSession": {
+      "title": "FocusSession",
+      "description": "Completed Focus Zone Pomodoro or stopwatch study session.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mode": { "type": "string", "enum": ["pomodoro", "stopwatch", "break"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "durationMin": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "mode", "subject", "durationMin", "createdAt"]
+    },
+    "ActivityLogEntry": {
+      "title": "ActivityLogEntry",
+      "description": "Daily user login and study activity summary used by StreakCounter to compute consecutive daily study streaks in real time.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "minutesStudied": { "type": "number" },
+        "actionsCount": { "type": "number" },
+        "sources": { "type": "array", "description": "Up to 10 distinct login and study activity source tags for the day." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "dateKey", "minutesStudied", "actionsCount", "sources", "createdAt", "updatedAt"]
+    },
+    "LibraryResource": {
+      "title": "LibraryResource",
+      "description": "Universal curriculum book, chapter guide, or PDF resource managed by admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "educationCategory": { "type": "string", "enum": ["school", "college", "university", "madrasa", "diploma", "other"] },
+        "level": { "type": "string", "maxLength": 80 },
+        "resourceType": { "type": "string", "enum": ["book", "notes", "pdf-guide"] },
+        "language": { "type": "string", "enum": ["en", "bn", "bilingual"] },
+        "description": { "type": "string", "maxLength": 1000 },
+        "chapters": { "type": "array", "description": "Up to 25 chapter objects with title and content." },
+        "published": { "type": "boolean" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "author", "subject", "educationCategory", "resourceType", "language", "description", "chapters", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Student Q&A and discussion board post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "body": { "type": "string", "minLength": 5, "maxLength": 5000 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "groupName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "upvotes": { "type": "number" },
+        "commentCount": { "type": "number" },
+        "reported": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["open", "resolved", "hidden"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "authorId", "authorName", "title", "body", "subject", "groupName", "upvotes", "commentCount", "reported", "status", "createdAt", "updatedAt"]
+    },
+    "CommunityComment": {
+      "title": "CommunityComment",
+      "description": "Answer or reply comment on a community post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "postId", "authorId", "authorName", "body", "createdAt"]
+    },
+    "AdminConfig": {
+      "title": "AdminConfig",
+      "description": "Platform-wide configuration for education categories, AI usage limits, and announcements.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "aiDailyLimitPerUser": { "type": "number" },
+        "aiModelName": { "type": "string", "maxLength": 80 },
+        "announcement": { "type": "string", "maxLength": 500 },
+        "customSubjects": { "type": "array", "description": "Up to 50 admin-managed subjects." },
+        "maintenanceMode": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "aiDailyLimitPerUser", "aiModelName", "announcement", "maintenanceMode", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized platform administrator UID registry.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile and settings owned strictly by userId or admins."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/SmartNote" },
+      "description": "Student private smart notes subcollection."
+    },
+    "/users/{userId}/flashcards/{cardId}": {
+      "schema": { "$ref": "#/entities/Flashcard" },
+      "description": "Student private spaced-repetition flashcards subcollection."
+    },
+    "/users/{userId}/mindmaps/{mapId}": {
+      "schema": { "$ref": "#/entities/MindMap" },
+      "description": "Student private visual mind maps subcollection."
+    },
+    "/users/{userId}/planner/{taskId}": {
+      "schema": { "$ref": "#/entities/StudyTask" },
+      "description": "Student private study planner tasks and timetable subcollection."
+    },
+    "/users/{userId}/quizzes/{quizId}": {
+      "schema": { "$ref": "#/entities/QuizResult" },
+      "description": "Student private completed quiz results subcollection."
+    },
+    "/users/{userId}/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/FocusSession" },
+      "description": "Student private focus timer session history subcollection."
+    },
+    "/users/{userId}/activityLogs/{dateId}": {
+      "schema": { "$ref": "#/entities/ActivityLogEntry" },
+      "description": "Student private daily study activity log keyed by YYYY-MM-DD for real-time streak tracking."
+    },
+    "/library/{resourceId}": {
+      "schema": { "$ref": "#/entities/LibraryResource" },
+      "description": "Curated universal library resources readable by signed-in users when published, managed by admins."
+    },
+    "/community/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Student community discussions and Q&A posts."
+    },
+    "/community/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/CommunityComment" },
+      "description": "Replies on a specific community post."
+    },
+    "/adminConfig/{configId}": {
+      "schema": { "$ref": "#/entities/AdminConfig" },
+      "description": "Global platform configuration readable by authenticated users and writable strictly by admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role directory readable and writable strictly by admins."
+    }
+  }
+}
