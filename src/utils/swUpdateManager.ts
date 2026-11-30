@@ -146,3 +146,47 @@ export function shouldPollForUpdate(params: {
   if (params.lastCheckedAt === null) return true;
   return params.now - params.lastCheckedAt >= params.minIntervalMs;
 }
+
+export interface SyncStatusDescriptor {
+  mode: 'cloud-sync' | 'online-local' | 'offline';
+  tone: 'emerald' | 'amber';
+  label: string;
+}
+
+export function getSyncStatusDescriptor(params: {
+  isOnline: boolean;
+  isCloudSignedIn: boolean;
+  lang: 'en' | 'bn';
+}): SyncStatusDescriptor {
+  if (!params.isOnline) {
+    return {
+      mode: 'offline',
+      tone: 'amber',
+      label:
+        params.lang === 'bn'
+          ? 'অফলাইন মোড — লোকাল স্টোরেজে কাজ চলছে'
+          : 'Offline mode — working locally',
+    };
+  }
+
+  if (params.isCloudSignedIn) {
+    return {
+      mode: 'cloud-sync',
+      tone: 'emerald',
+      label:
+        params.lang === 'bn'
+          ? 'অনলাইন — ক্লাউডের সাথে সিঙ্ক হচ্ছে'
+          : 'Online — syncing with cloud',
+    };
+  }
+
+  return {
+    mode: 'online-local',
+    tone: 'emerald',
+    label:
+      params.lang === 'bn'
+        ? 'অনলাইন — ক্লাউড সংযোগ প্রস্তুত'
+        : 'Online — cloud sync available',
+  };
+}
+

@@ -8,6 +8,9 @@ import { BookOpen } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { StudyHubProvider, useStudyHub } from './context/StudyHubContext';
 import { ServiceWorkerUpdateProvider } from './context/ServiceWorkerUpdateContext';
+import { PWAInstallProvider } from './context/PWAInstallContext';
+import { LightingThemeProvider } from './context/LightingThemeContext';
+import { FocusTimerProvider } from './context/FocusTimerContext';
 import { ServiceWorkerUpdatePrompt } from './components/ServiceWorkerUpdatePrompt';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthScreen } from './components/AuthScreen';
@@ -129,10 +132,16 @@ export default function App() {
   return (
     <ErrorBoundary>
       <StudyHubProvider>
-        <ServiceWorkerUpdateProvider>
-          <StudyHubAppContent />
-          <ServiceWorkerUpdatePrompt />
-        </ServiceWorkerUpdateProvider>
+        <PWAInstallProvider>
+          <LightingThemeProvider>
+            <FocusTimerProvider>
+              <ServiceWorkerUpdateProvider>
+                <StudyHubAppContent />
+                <ServiceWorkerUpdatePrompt />
+              </ServiceWorkerUpdateProvider>
+            </FocusTimerProvider>
+          </LightingThemeProvider>
+        </PWAInstallProvider>
       </StudyHubProvider>
     </ErrorBoundary>
   );

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   INITIAL_SW_UPDATE_STATE,
+  getSyncStatusDescriptor,
   shouldPollForUpdate,
   shouldShowUpdatePrompt,
   swUpdateReducer,
@@ -122,4 +123,25 @@ test('shouldPollForUpdate enforces online, visibility, and minimum interval guar
     }),
     true
   );
+});
+
+test('getSyncStatusDescriptor maps online cloud sync and offline states accurately in EN and BN', () => {
+  const cloudEn = getSyncStatusDescriptor({ isOnline: true, isCloudSignedIn: true, lang: 'en' });
+  assert.equal(cloudEn.mode, 'cloud-sync');
+  assert.equal(cloudEn.tone, 'emerald');
+  assert.match(cloudEn.label, /syncing with cloud/i);
+
+  const localOnline = getSyncStatusDescriptor({ isOnline: true, isCloudSignedIn: false, lang: 'en' });
+  assert.equal(localOnline.mode, 'online-local');
+  assert.equal(localOnline.tone, 'emerald');
+
+  const offlineEn = getSyncStatusDescriptor({ isOnline: false, isCloudSignedIn: true, lang: 'en' });
+  assert.equal(offlineEn.mode, 'offline');
+  assert.equal(offlineEn.tone, 'amber');
+  assert.match(offlineEn.label, /offline mode/i);
+
+  const offlineBn = getSyncStatusDescriptor({ isOnline: false, isCloudSignedIn: false, lang: 'bn' });
+  assert.equal(offlineBn.mode, 'offline');
+  assert.equal(offlineBn.tone, 'amber');
+  assert.match(offlineBn.label, /অফলাইন/);
 });

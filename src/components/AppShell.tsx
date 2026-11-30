@@ -22,10 +22,11 @@ import {
   X,
 } from 'lucide-react';
 import { useStudyHub } from '../context/StudyHubContext';
+import { useLightingTheme } from '../context/LightingThemeContext';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { NavSection } from '../types/study';
 import { FloatingStudyBackdrop } from './FloatingStudyBackdrop';
-import { OfflineIndicator, PWAInstallButton } from './PWAControls';
+import { HeaderSyncStatusIcon, OfflineIndicator, PWAInstallButton } from './PWAControls';
 import { CommandPalette } from './CommandPalette';
 
 interface NavItem {
@@ -52,12 +53,13 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { profile, activeSection, setActiveSection, isAdmin, setLanguage, setTheme, adminConfig } = useStudyHub();
+  const { profile, activeSection, setActiveSection, isAdmin, setLanguage, adminConfig } = useStudyHub();
+  const { themeConfig, toggleQuickDayNight } = useLightingTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const lang = profile?.language ?? 'en';
-  const theme = profile?.theme ?? 'light';
+  const isDark = themeConfig.isDark;
   const t = TRANSLATIONS[lang];
 
   const items: NavItem[] = isAdmin
@@ -134,8 +136,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           })}
         </nav>
 
-        {/* Compact Learner Footer */}
-        <div className="p-4 border-t border-slate-100 dark:border-slate-800/80">
+        {/* Compact Learner Footer + Direct Download App Button */}
+        <div className="p-3.5 border-t border-slate-100 dark:border-slate-800/80 space-y-2.5">
+          <PWAInstallButton fullWidth />
           <button
             type="button"
             onClick={() => handleNav('settings')}
@@ -242,8 +245,9 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             ))}
           </nav>
 
-          {/* Zone 3: Download App, Language & Theme Switcher */}
+          {/* Zone 3: Sync Status, Download App, Language & Theme Switcher */}
           <div className="flex items-center gap-2 shrink-0">
+            <HeaderSyncStatusIcon />
             <PWAInstallButton compact />
             <button
               type="button"
@@ -255,11 +259,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </button>
             <button
               type="button"
-              onClick={() => void setTheme(theme === 'dark' ? 'light' : 'dark')}
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              onClick={toggleQuickDayNight}
+              aria-label={isDark ? 'Switch to Pastel Daylight theme' : 'Switch to dark lighting theme'}
               className="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer"
             >
-              {theme === 'dark' ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
+              {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-indigo-600" />}
             </button>
           </div>
         </header>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Accessibility,
   Bell,
@@ -6,24 +6,27 @@ import {
   Bot,
   Check,
   Database,
+  Download,
   Globe,
   GraduationCap,
+  HardDrive,
   HelpCircle,
   Info,
   KeyRound,
   Lock,
   LogOut,
-  Moon,
   RefreshCw,
   ShieldCheck,
-  Sun,
   Trash2,
+  Upload,
   User as UserIcon,
 } from 'lucide-react';
 import { useStudyHub } from '../context/StudyHubContext';
 import { useServiceWorkerUpdate } from '../context/ServiceWorkerUpdateContext';
 import { EDUCATION_TAXONOMIES } from '../utils/studyEngine';
+import { formatBytes, validateBackupPayload } from '../utils/lightingThemes';
 import { PWAInstallButton } from './PWAControls';
+import { LightingThemeBar } from './LightingThemeBar';
 
 export const ProfileSettingsView: React.FC = () => {
   const {
@@ -36,10 +39,11 @@ export const ProfileSettingsView: React.FC = () => {
     downloadedResourceIds,
     updateUserProfile,
     setLanguage,
-    setTheme,
     setShowOnboarding,
     sendPasswordReset,
     clearOfflineCache,
+    exportWorkspaceBackup,
+    importWorkspaceBackup,
     logout,
   } = useStudyHub();
 
@@ -50,13 +54,117 @@ export const ProfileSettingsView: React.FC = () => {
   } = useServiceWorkerUpdate();
 
   const lang = profile?.language ?? 'en';
-  const theme = profile?.theme ?? 'light';
   const taxonomy = EDUCATION_TAXONOMIES[profile?.educationCategory ?? 'university'];
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(profile?.displayName ?? '');
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [storageInfo, setStorageInfo] = useState<{
+    usage: number;
+    quota: number;
+    persisted: boolean;
+  } | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  const refreshStorageStats = async () => {
+    try {
+      if (navigator.storage) {
+        const [estimate, persisted] = await Promise.all([
+          typeof navigator.storage.estimate === 'function'
+            ? navigator.storage.estimate()
+            : Promise.resolve({ usage: 0, quota: 0 }),
+          typeof navigator.storage.persisted === 'function'
+            ? navigator.storage.persisted()
+            : Promise.resolve(false),
+        ]);
+        setStorageInfo({
+          usage: estimate.usage ?? 0,
+          quota: estimate.quota ?? 0,
+          persisted,
+        });
+      }
+    } catch {
+      // Ignore unsupported environments
+    }
+  };
+
+  useEffect(() => {
+    void refreshStorageStats();
+  }, [notes.length, flashcards.length, downloadedResourceIds.length]);
+
+  const handleRequestPersist = async () => {
+    if (!navigator.storage || typeof navigator.storage.persist !== 'function') {
+      showToast('error', 'Persistent storage API is unavailable in this browser.');
+      return;
+    }
+    const granted = await navigator.storage.persist();
+    await refreshStorageStats();
+    showToast(
+      granted ? 'success' : 'error',
+      granted
+        ? lang === 'bn'
+          ? 'পার্সিস্টেন্ট স্টোরেজ সক্রিয় হয়েছে!'
+          : 'Persistent storage enabled — your offline data is protected.'
+        : lang === 'bn'
+          ? 'ব্রাউজার এখনো পার্সিস্টেন্ট স্টোরেজ অনুমোদন করেনি।'
+          : 'Browser deferred persistent storage (install the PWA to guarantee persistence).'
+    );
+  };
+
+  const handleExportBackup = async () => {
+    setBusyAction('export');
+    try {
+      const payload = await exportWorkspaceBackup();
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `study-hub-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(
+        'success',
+        lang === 'bn'
+          ? 'ব্যাকআপ JSON ফাইল ডাউনলোড হয়েছে!'
+          : 'Study Hub JSON backup exported successfully.'
+      );
+    } catch {
+      showToast('error', 'Could not export backup.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleImportBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setBusyAction('import');
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const validation = validateBackupPayload(parsed);
+      if (!validation.valid || !validation.payload) {
+        showToast('error', validation.error || 'Invalid Study Hub backup file.');
+        return;
+      }
+      const { importedCount } = await importWorkspaceBackup(validation.payload);
+      await refreshStorageStats();
+      showToast(
+        'success',
+        lang === 'bn'
+          ? `${importedCount}টি রেকর্ড ব্যাকআপ থেকে সফলভাবে রিস্টোর হয়েছে!`
+          : `Restored ${importedCount} study records from JSON backup.`
+      );
+    } catch {
+      showToast('error', 'Failed to parse JSON backup file.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setStatusMessage({ type, text });
@@ -282,36 +390,11 @@ export const ProfileSettingsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-              {lang === 'bn' ? 'থিম মোড' : 'Color Theme'}
+              {lang === 'bn' ? '৫টি লাইটিং থিম ও ব্যাটারি সেভার' : '5-Environment Lighting Themes & Battery Saver'}
             </label>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => void setTheme('light')}
-                className={`py-2.5 px-3 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${
-                  theme === 'light'
-                    ? 'bg-amber-500 border-amber-500 text-white'
-                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                }`}
-              >
-                <Sun className="w-4 h-4" aria-hidden="true" />
-                Light
-              </button>
-              <button
-                type="button"
-                onClick={() => void setTheme('dark')}
-                className={`py-2.5 px-3 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${
-                  theme === 'dark'
-                    ? 'bg-slate-800 border-indigo-500 text-white'
-                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-                }`}
-              >
-                <Moon className="w-4 h-4" aria-hidden="true" />
-                Dark
-              </button>
-            </div>
+            <LightingThemeBar />
           </div>
         </div>
 
@@ -497,6 +580,67 @@ export const ProfileSettingsView: React.FC = () => {
               <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
               Reset Password
             </button>
+          </div>
+
+          {/* Persistent Storage Quota & JSON Backup / Restore */}
+          <div
+            data-testid="storage-quota-card"
+            className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-3.5 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                  <HardDrive className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
+                  {lang === 'bn' ? 'স্টোরেজ কোটা ও JSON ব্যাকআপ' : 'Persistent Storage & JSON Backup'}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono-num mt-0.5">
+                  {storageInfo
+                    ? `${formatBytes(storageInfo.usage)} / ${formatBytes(storageInfo.quota)} · ${
+                        storageInfo.persisted ? 'Persistent' : 'Standard'
+                      }`
+                    : 'Calculating IndexedDB usage…'}
+                </p>
+              </div>
+              {!storageInfo?.persisted && (
+                <button
+                  type="button"
+                  onClick={() => void handleRequestPersist()}
+                  className="px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:brightness-105 transition whitespace-nowrap cursor-pointer"
+                >
+                  {lang === 'bn' ? 'পার্সিস্ট চালু' : 'Enable Persist'}
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="export-json-backup-btn"
+                disabled={busyAction === 'export'}
+                onClick={() => void handleExportBackup()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                {lang === 'bn' ? 'JSON ব্যাকআপ এক্সপোর্ট' : 'Export JSON Backup'}
+              </button>
+              <button
+                type="button"
+                data-testid="import-json-backup-btn"
+                disabled={busyAction === 'import'}
+                onClick={() => importInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
+              >
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                {lang === 'bn' ? 'JSON রিস্টোর করুন' : 'Import JSON Restore'}
+              </button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={(e) => void handleImportBackupFile(e)}
+                className="sr-only"
+              />
+            </div>
           </div>
 
           <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 p-3.5 flex items-center justify-between gap-3">

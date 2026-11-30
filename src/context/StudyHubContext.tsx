@@ -25,7 +25,19 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType, PRIMARY_ADMIN_EMAIL } from '../lib/firebase';
-import { idbDelete, idbGet, idbGetAll, idbPut, idbClearAll } from '../lib/offlineDb';
+import {
+  clearOfflineSyncQueue,
+  enqueueOfflineSync,
+  exportOfflineBackup,
+  getOfflineSyncQueue,
+  idbClearAll,
+  idbDelete,
+  idbGet,
+  idbGetAll,
+  idbPut,
+  importOfflineBackup,
+} from '../lib/offlineDb';
+import type { StudyHubBackupPayload } from '../utils/lightingThemes';
 import { UNIVERSAL_LIBRARY_RESOURCES } from '../data/curriculum';
 import {
   calculateStudyStreak,
@@ -440,6 +452,11 @@ interface StudyHubContextValue {
   toggleDownloadOffline: (resource: LibraryResource) => Promise<boolean>;
   downloadAllResourcesOffline: () => Promise<number>;
   clearOfflineCache: () => Promise<void>;
+  pendingSyncCount: number;
+  lastSyncedAt: string | null;
+  exportWorkspaceBackup: () => Promise<StudyHubBackupPayload>;
+  importWorkspaceBackup: (payload: StudyHubBackupPayload) => Promise<{ importedCount: number }>;
+  flushOfflineSyncQueue: () => Promise<number>;
 
   // Community
   createCommunityPost: (input: { title: string; body: string; subject: string; groupName: string }) => Promise<void>;
@@ -499,6 +516,8 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [activityLogs, setActivityLogs] = useState<ActivityLogEntry[]>([]);
   const [firestoreLibrary, setFirestoreLibrary] = useState<LibraryResource[]>([]);
   const [downloadedResourceIds, setDownloadedResourceIds] = useState<string[]>([]);
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [communityPosts, setCommunityPosts] = useState<CommunityPost[]>(getStarterCommunityPosts());
   const [commentsByPost, setCommentsByPost] = useState<Record<string, CommunityComment[]>>({
     post_starter_1: [
@@ -546,21 +565,15 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const streakSummary = useMemo(() => calculateStudyStreak(activityLogs), [activityLogs]);
 
-  // Apply Dark/Light theme and accessibility classes to <html>
+  // Apply accessibility font scale to <html> (dark polarity is owned by LightingThemeProvider)
   useEffect(() => {
     const root = document.documentElement;
-    const mode = profile?.theme ?? 'light';
-    if (mode === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
     if (profile?.fontScale === 'large') {
       root.style.fontSize = '17px';
     } else {
       root.style.fontSize = '';
     }
-  }, [profile?.theme, profile?.fontScale]);
+  }, [profile?.fontScale]);
 
   // Load offline IndexedDB data for a given uid
   const hydrateFromIndexedDB = useCallback(async (uid: string, fallbackName: string, fallbackEmail: string, autoCompleteOnboarding = false) => {
@@ -657,7 +670,79 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (storedAdmin) {
       setAdminConfig(storedAdmin);
     }
+    const queue = await getOfflineSyncQueue();
+    setPendingSyncCount(queue.length);
   }, []);
+
+  const flushOfflineSyncQueue = useCallback(async (): Promise<number> => {
+    const queue = await getOfflineSyncQueue();
+    if (queue.length === 0) {
+      setPendingSyncCount(0);
+      return 0;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      return 0;
+    }
+    if (canWriteCloud && firebaseUser) {
+      for (const item of queue) {
+        try {
+          if (item.entity === 'note') {
+            const localNote = await idbGet('notes', item.recordId);
+            if (localNote) {
+              await setDoc(doc(db, 'users', firebaseUser.uid, 'notes', item.recordId), {
+                ...localNote,
+                ownerId: firebaseUser.uid,
+                updatedAt: serverTimestamp(),
+              });
+            }
+          } else if (item.entity === 'flashcard') {
+            const localCard = await idbGet('flashcards', item.recordId);
+            if (localCard) {
+              await setDoc(doc(db, 'users', firebaseUser.uid, 'flashcards', item.recordId), {
+                ...localCard,
+                ownerId: firebaseUser.uid,
+                updatedAt: serverTimestamp(),
+              });
+            }
+          }
+        } catch {
+          // Leave sync graceful; offline copy remains safe in IndexedDB
+        }
+      }
+    }
+    await clearOfflineSyncQueue();
+    setPendingSyncCount(0);
+    setLastSyncedAt(new Date().toISOString());
+    return queue.length;
+  }, [canWriteCloud, firebaseUser]);
+
+  useEffect(() => {
+    const handleOnline = () => {
+      void flushOfflineSyncQueue();
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [flushOfflineSyncQueue]);
+
+  const exportWorkspaceBackup = useCallback(async (): Promise<StudyHubBackupPayload> => {
+    const uid = firebaseUser?.uid ?? profileRef.current?.uid ?? 'offline_scholar';
+    return exportOfflineBackup(uid);
+  }, [firebaseUser]);
+
+  const importWorkspaceBackup = useCallback(
+    async (payload: StudyHubBackupPayload): Promise<{ importedCount: number }> => {
+      const uid = firebaseUser?.uid ?? profileRef.current?.uid ?? 'offline_scholar';
+      const result = await importOfflineBackup(uid, payload);
+      await hydrateFromIndexedDB(
+        uid,
+        profileRef.current?.displayName ?? 'Learner',
+        profileRef.current?.email ?? '',
+        true
+      );
+      return result;
+    },
+    [firebaseUser, hydrateFromIndexedDB]
+  );
 
   // Support ?autostart=1 and persistent offline sessions for instant offline workspace access
   const enterOfflineWorkspace = useCallback(async () => {
@@ -1251,6 +1336,10 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
       setNotes((prev) => [note, ...prev.filter((n) => n.id !== id)]);
       await idbPut('notes', id, note);
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await enqueueOfflineSync({ entity: 'note', operation: 'upsert', recordId: id });
+        setPendingSyncCount((c) => c + 1);
+      }
 
       if (canWriteCloud && firebaseUser) {
         const ref = doc(db, 'users', firebaseUser.uid, 'notes', id);
@@ -1328,6 +1417,10 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       };
       setFlashcards((prev) => [card, ...prev.filter((c) => c.id !== id)]);
       await idbPut('flashcards', id, card);
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        await enqueueOfflineSync({ entity: 'flashcard', operation: 'upsert', recordId: id });
+        setPendingSyncCount((c) => c + 1);
+      }
 
       if (canWriteCloud && firebaseUser) {
         const ref = doc(db, 'users', firebaseUser.uid, 'flashcards', id);
@@ -1962,6 +2055,11 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleDownloadOffline,
       downloadAllResourcesOffline,
       clearOfflineCache,
+      pendingSyncCount,
+      lastSyncedAt,
+      exportWorkspaceBackup,
+      importWorkspaceBackup,
+      flushOfflineSyncQueue,
       createCommunityPost,
       upvoteCommunityPost,
       reportCommunityPost,
@@ -2025,6 +2123,11 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       toggleDownloadOffline,
       downloadAllResourcesOffline,
       clearOfflineCache,
+      pendingSyncCount,
+      lastSyncedAt,
+      exportWorkspaceBackup,
+      importWorkspaceBackup,
+      flushOfflineSyncQueue,
       createCommunityPost,
       upvoteCommunityPost,
       reportCommunityPost,

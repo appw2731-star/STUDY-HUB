@@ -24,6 +24,9 @@ import { WeeklyActivitySummary } from './WeeklyActivitySummary';
 import { UpcomingDeadlinesWidget } from './UpcomingDeadlinesWidget';
 import { QuickNotesWidget } from './QuickNotesWidget';
 import { DashboardFloatingLayer } from './DashboardFloatingLayer';
+import { InteractiveStudyDesk } from './InteractiveStudyDesk';
+import { LightingThemeBar } from './LightingThemeBar';
+import { PWAInstallBanner } from './PWAControls';
 
 const FEATURE_CARDS: Array<{
   id: NavSection;
@@ -179,13 +182,19 @@ export const DashboardView: React.FC = () => {
     <div className="relative isolate">
       <DashboardFloatingLayer reducedMotion={Boolean(profile?.reducedMotion)} />
 
-      <div className="relative z-10 space-y-8">
-      {/* Hero 3D Greeting Banner (2-Column Balanced Split) */}
+      <div className="relative z-10 space-y-6">
+      {/* Prominent Download App CTA Banner (auto-hides once installed) */}
+      <PWAInstallBanner />
+
+      {/* Multi-Light Environment Switcher + Static/Battery Saver Bar */}
+      <LightingThemeBar compact />
+
+      {/* Hero 3D Greeting Banner with Interactive Study Desk Centerpiece */}
       <section className="card-3d rounded-3xl border border-slate-200/90 dark:border-slate-800 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch">
-        <div className="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div className="lg:col-span-6 p-6 sm:p-8 flex flex-col justify-between gap-5">
           <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-              <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+              <span className="font-semibold text-indigo-600 dark:text-cyan-400">
                 {lang === 'bn' ? tax.labelBn : tax.labelEn}
               </span>
               <span aria-hidden="true">·</span>
@@ -196,7 +205,7 @@ export const DashboardView: React.FC = () => {
 
             <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
               {t.dashboard.greeting},{' '}
-              <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-sky-600 dark:from-indigo-400 dark:via-purple-400 dark:to-sky-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-indigo-600 via-purple-600 to-sky-600 dark:from-cyan-400 dark:via-violet-400 dark:to-pink-400 bg-clip-text text-transparent">
                 {profile?.displayName?.split(' ')[0] ?? 'Scholar'}
               </span>
             </h1>
@@ -206,44 +215,74 @@ export const DashboardView: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setActiveSection('ai-teacher')}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md hover:brightness-110 transition cursor-pointer whitespace-nowrap"
-            >
-              <Bot className="w-4 h-4" aria-hidden="true" />
-              {t.dashboard.aiShortcut}
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveSection('focus')}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition cursor-pointer whitespace-nowrap"
-            >
-              <Timer className="w-4 h-4 text-cyan-600 dark:text-cyan-400" aria-hidden="true" />
-              Start 25m Focus
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowOnboarding(true)}
-              className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 px-2 py-2 cursor-pointer whitespace-nowrap"
-            >
-              Edit Stream
-            </button>
+          {/* Smart Quick-Add Buttons: New Note, New Task, New Flashcard, Start Focus */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                type="button"
+                data-testid="quick-add-note"
+                onClick={() => setActiveSection('notes')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-blue-200/90 dark:border-blue-800/80 bg-blue-50/80 dark:bg-blue-950/50 px-3 py-2 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:brightness-105 transition cursor-pointer whitespace-nowrap"
+              >
+                <FileText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {lang === 'bn' ? 'নতুন নোট' : 'New Note'}
+              </button>
+              <button
+                type="button"
+                data-testid="quick-add-task"
+                onClick={() => setActiveSection('planner')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200/90 dark:border-emerald-800/80 bg-emerald-50/80 dark:bg-emerald-950/50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:brightness-105 transition cursor-pointer whitespace-nowrap"
+              >
+                <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {lang === 'bn' ? 'নতুন টাস্ক' : 'New Task'}
+              </button>
+              <button
+                type="button"
+                data-testid="quick-add-flashcard"
+                onClick={() => setActiveSection('flashcards')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-violet-200/90 dark:border-violet-800/80 bg-violet-50/80 dark:bg-violet-950/50 px-3 py-2 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:brightness-105 transition cursor-pointer whitespace-nowrap"
+              >
+                <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {lang === 'bn' ? 'নতুন ফ্ল্যাশকার্ড' : 'New Flashcard'}
+              </button>
+              <button
+                type="button"
+                data-testid="quick-start-focus"
+                onClick={() => setActiveSection('focus')}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-cyan-200/90 dark:border-cyan-800/80 bg-cyan-50/80 dark:bg-cyan-950/50 px-3 py-2 text-xs font-semibold text-cyan-700 dark:text-cyan-300 hover:brightness-105 transition cursor-pointer whitespace-nowrap"
+              >
+                <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {lang === 'bn' ? 'ফোকাস শুরু' : 'Start Focus'}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveSection('ai-teacher')}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-md hover:brightness-110 transition cursor-pointer whitespace-nowrap"
+              >
+                <Bot className="w-4 h-4" aria-hidden="true" />
+                {t.dashboard.aiShortcut}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowOnboarding(true)}
+                className="text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-cyan-400 px-2 py-1.5 cursor-pointer whitespace-nowrap"
+              >
+                {lang === 'bn' ? 'বিভাগ বদলান' : 'Edit Stream'}
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="lg:col-span-5 relative min-h-[220px] lg:min-h-full bg-slate-100 dark:bg-slate-900">
-          <img
-            src="/src/assets/images/hero_study_world_1795862807887.jpg"
-            alt="3D floating study world with open textbooks, terrestrial globe, ruler, geometry compass, pen, and graduation cap"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
+        <div className="lg:col-span-6 relative">
+          <InteractiveStudyDesk
+            xpLevel={xpInfo.level}
+            xpTitle={xpInfo.title}
+            totalXp={profile?.xp ?? 0}
+            dueFlashcards={dueFlashcards}
           />
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent p-4 text-white flex items-center justify-between text-xs">
-            <span>Level {xpInfo.level} · {xpInfo.title}</span>
-            <span className="font-mono-num font-semibold">{profile?.xp ?? 0} XP</span>
-          </div>
         </div>
       </section>
 

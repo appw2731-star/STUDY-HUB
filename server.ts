@@ -441,6 +441,87 @@ Use clean markdown headings, numbered steps for math/science derivations, and cl
     }
   });
 
+  // 8. AI Summarize & Quiz Maker (turns pasted study notes into a summary + 5 flashcards + 5 MCQs)
+  app.post('/api/ai/summarize-notes', async (req: Request, res: Response) => {
+    try {
+      const notesText = asTrimmedString(req.body?.notes, 6000);
+      const subject = asTrimmedString(req.body?.subject, 80) || 'General';
+      const mode = req.body?.mode === 'flashcards' || req.body?.mode === 'mcqs' ? req.body.mode : 'both';
+      const language = req.body?.language === 'bn' ? 'bn' : 'en';
+
+      if (notesText.length < 20) {
+        res.status(400).json({
+          error:
+            language === 'bn'
+              ? 'অনুগ্রহ করে অন্তত ২০ অক্ষরের স্টাডি নোট পেস্ট করুন।'
+              : 'Please paste at least 20 characters of study notes to summarize.',
+        });
+        return;
+      }
+
+      const langLabel = language === 'bn' ? 'Bengali (বাংলা)' : 'English';
+      const ai = getGeminiClient();
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `You are STUDY HUB's AI Summarize & Quiz Maker. Subject: ${subject}. Output language: ${langLabel}. Mode: ${mode}.
+Analyze the following student notes carefully and produce:
+1. A concise, high-clarity summary paragraph.
+2. 4 crisp bullet-point key takeaways.
+3. Exactly 5 high-yield study flashcards (front question, back concise answer).
+4. Exactly 5 multiple-choice questions (each with 4 distinct options, correctIndex 0-3, and a clear explanation).
+
+STUDENT NOTES:
+${notesText}`,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              summary: { type: Type.STRING },
+              keyPoints: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              flashcards: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    front: { type: Type.STRING },
+                    back: { type: Type.STRING },
+                  },
+                  required: ['front', 'back'],
+                },
+              },
+              mcqs: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    question: { type: Type.STRING },
+                    options: {
+                      type: Type.ARRAY,
+                      items: { type: Type.STRING },
+                    },
+                    correctIndex: { type: Type.INTEGER },
+                    explanation: { type: Type.STRING },
+                  },
+                  required: ['question', 'options', 'correctIndex', 'explanation'],
+                },
+              },
+            },
+            required: ['summary', 'keyPoints', 'flashcards', 'mcqs'],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text ?? '{}').trim());
+      res.json(parsed);
+    } catch (err) {
+      handleAiError(res, err);
+    }
+  });
+
   if (isProd) {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));

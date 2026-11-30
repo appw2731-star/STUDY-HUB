@@ -9,12 +9,14 @@ import {
   Mic,
   MicOff,
   Send,
+  Sparkles,
   Square,
   Volume2,
 } from 'lucide-react';
 import { useStudyHub } from '../context/StudyHubContext';
+import { AISummarizeQuizPanel } from './AISummarizeQuizPanel';
 
-type AiTab = 'teacher' | 'doubt' | 'voice';
+type AiTab = 'teacher' | 'summarize' | 'doubt' | 'voice';
 
 interface ChatMessage {
   id: string;
@@ -381,13 +383,15 @@ export const AITeacherView: React.FC = () => {
       {/* Mode Tabs */}
       <div role="tablist" aria-label="AI Learning Modes" className="inline-flex flex-wrap gap-1 p-1 rounded-2xl bg-slate-200/70 dark:bg-slate-800/80">
         {[
-          { id: 'teacher' as const, label: 'AI Teacher Chat', icon: Bot },
-          { id: 'doubt' as const, label: 'AI Doubt Solver (OCR)', icon: Camera },
-          { id: 'voice' as const, label: 'AI Voice Tutor', icon: Mic },
+          { id: 'teacher' as const, label: aiLang === 'bn' ? 'এআই শিক্ষক চ্যাট' : 'AI Teacher Chat', icon: Bot },
+          { id: 'summarize' as const, label: aiLang === 'bn' ? 'সামারাইজ ও কুইজ মেকার' : 'Summarize & Quiz Maker', icon: Sparkles },
+          { id: 'doubt' as const, label: aiLang === 'bn' ? 'ছবি থেকে সমাধান (OCR)' : 'AI Doubt Solver (OCR)', icon: Camera },
+          { id: 'voice' as const, label: aiLang === 'bn' ? 'এআই ভয়েস টিউটর' : 'AI Voice Tutor', icon: Mic },
         ].map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             role="tab"
+            data-testid={`ai-tab-${id}`}
             aria-selected={tab === id}
             type="button"
             onClick={() => setTab(id)}
@@ -402,6 +406,11 @@ export const AITeacherView: React.FC = () => {
           </button>
         ))}
       </div>
+
+      {/* TAB: AI Summarize & Quiz Maker */}
+      {tab === 'summarize' && (
+        <AISummarizeQuizPanel subject={subject} aiLang={aiLang} />
+      )}
 
       {/* TAB 1: AI Teacher Chat */}
       {tab === 'teacher' && (
