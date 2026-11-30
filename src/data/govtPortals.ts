@@ -37,6 +37,60 @@ export const GOVT_PORTAL_CATEGORIES: {
 
 export const GOVT_STUDENT_PORTALS: GovtPortalItem[] = [
   {
+    id: 'ministry-of-education',
+    category: 'books-admission',
+    forStreams: ['school', 'college', 'diploma'],
+    titleEn: 'Ministry of Education (MoE)',
+    titleBn: 'শিক্ষা মন্ত্রণালয়, বাংলাদেশ',
+    departmentEn: 'Secondary & Higher Education Division (SHED)',
+    departmentBn: 'মাধ্যমিক ও উচ্চ শিক্ষা বিভাগ, গণপ্রজাতন্ত্রী বাংলাদেশ সরকার',
+    descriptionEn:
+      'Central portal of the Ministry of Education for national education policies, public exam circulars, academic holidays, and official notifications.',
+    descriptionBn:
+      'জাতীয় শিক্ষানীতি, পাবলিক পরীক্ষার সরকারি নির্দেশনা, শিক্ষাপ্রতিষ্ঠানের ছুটির তালিকা এবং গুরুত্বপূর্ণ সরকারি প্রজ্ঞাপনের মূল ওয়েবসাইট।',
+    servicesEn: [
+      'Official national exam & holiday circulars',
+      'Secondary, Higher Secondary & Scholarship orders',
+      'Direct links to all education boards & directorates',
+    ],
+    servicesBn: [
+      'জাতীয় পরীক্ষা ও ছুটির অফিশিয়াল প্রজ্ঞাপন',
+      'মাধ্যমিক, উচ্চমাধ্যমিক ও বৃত্তি সংক্রান্ত নির্দেশনা',
+      'সকল শিক্ষা বোর্ড ও অধিদপ্তরের সমন্বিত তথ্য',
+    ],
+    hotlineEn: '333',
+    hotlineBn: '৩৩৩',
+    url: 'https://shed.gov.bd/',
+    domain: 'shed.gov.bd',
+  },
+  {
+    id: 'tmed-technical-division',
+    category: 'diploma',
+    forStreams: ['diploma'],
+    titleEn: 'Technical & Madrasah Education Division (TMED)',
+    titleBn: 'কারিগরি ও মাদ্রাসা শিক্ষা বিভাগ',
+    departmentEn: 'Ministry of Education, Bangladesh',
+    departmentBn: 'শিক্ষা মন্ত্রণালয়, গণপ্রজাতন্ত্রী বাংলাদেশ সরকার',
+    descriptionEn:
+      'Official Ministry division overseeing Diploma in Engineering education, polytechnic curriculum policies, stipends, and technical scholarships.',
+    descriptionBn:
+      'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং শিক্ষা, পলিটেকনিক কারিকুলাম নীতিমালা, কারিগরি উপবৃত্তি এবং সরকারি প্রজ্ঞাপনের অফিশিয়াল মন্ত্রণালয় পোর্টাল।',
+    servicesEn: [
+      'Diploma & polytechnic national policy circulars',
+      'Technical education stipend & scholarship directives',
+      'Official orders for government & private polytechnics',
+    ],
+    servicesBn: [
+      'ডিপ্লোমা ও পলিটেকনিক শিক্ষার সরকারি পরিপত্র',
+      'কারিগরি উপবৃত্তি ও মেধাবৃত্তির নির্দেশনা',
+      'সরকারি ও বেসরকারি পলিটেকনিক সংক্রান্ত প্রজ্ঞাপন',
+    ],
+    hotlineEn: '333',
+    hotlineBn: '৩৩৩',
+    url: 'https://tmed.gov.bd/',
+    domain: 'tmed.gov.bd',
+  },
+  {
     id: 'education-board-results',
     category: 'results',
     forStreams: ['school', 'college', 'diploma'],

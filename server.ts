@@ -4,6 +4,12 @@ import express, { type Request, type Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
+import {
+  buildProxiedFallbackHtml,
+  prepareProxiedGovtHtml,
+  rewriteProxiedGovtCss,
+  validateGovtProxyUrl,
+} from './src/utils/govtProxyValidator.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -519,6 +525,228 @@ ${notesText}`,
       res.json(parsed);
     } catch (err) {
       handleAiError(res, err);
+    }
+  });
+
+  // 9. Secure Allowlisted In-App Government Portal Proxy (bypasses X-Frame-Options safely for official BD govt portals)
+  app.get('/api/govt-portal/view', async (req: Request, res: Response) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!checkRateLimit(`govt:${ip}`, 90, 60_000)) {
+      res.status(429).send('Too many portal requests. Please wait a moment.');
+      return;
+    }
+
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url : '';
+    const lang = req.query.lang === 'en' ? 'en' : 'bn';
+    const initialCheck = validateGovtProxyUrl(rawUrl);
+
+    if (!initialCheck.valid || !initialCheck.normalizedUrl || !initialCheck.hostname) {
+      res.status(400).json({ error: initialCheck.reason || 'Invalid government portal URL.' });
+      return;
+    }
+
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+    res.setHeader('Referrer-Policy', 'no-referrer');
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12_000);
+
+    try {
+      let currentUrl = initialCheck.normalizedUrl;
+      let currentHost = initialCheck.hostname;
+      let upstream: globalThis.Response | null = null;
+
+      // Manually follow up to 4 redirects, strictly validating every redirect target against the allowlist
+      for (let hop = 0; hop < 4; hop++) {
+        const resp = await fetch(currentUrl, {
+          method: 'GET',
+          redirect: 'manual',
+          signal: controller.signal,
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': lang === 'bn' ? 'bn-BD,bn;q=0.9,en;q=0.8' : 'en-US,en;q=0.9,bn;q=0.8',
+          },
+        });
+
+        if (resp.status >= 300 && resp.status < 400) {
+          const location = resp.headers.get('location');
+          if (!location) {
+            upstream = resp;
+            break;
+          }
+          let resolvedNext: string;
+          try {
+            resolvedNext = new URL(location, currentUrl).toString();
+          } catch {
+            upstream = null;
+            break;
+          }
+          const hopCheck = validateGovtProxyUrl(resolvedNext);
+          if (!hopCheck.valid || !hopCheck.normalizedUrl || !hopCheck.hostname) {
+            res.status(403).json({ error: 'Blocked redirect outside official Bangladesh govt portals.' });
+            return;
+          }
+          currentUrl = hopCheck.normalizedUrl;
+          currentHost = hopCheck.hostname;
+          continue;
+        }
+
+        upstream = resp;
+        break;
+      }
+
+      if (!upstream || !upstream.ok) {
+        res
+          .status(200)
+          .type('text/html; charset=utf-8')
+          .send(
+            buildProxiedFallbackHtml({
+              url: initialCheck.normalizedUrl,
+              hostname: currentHost,
+              lang,
+            })
+          );
+        return;
+      }
+
+      const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
+        res
+          .status(200)
+          .type('text/html; charset=utf-8')
+          .send(
+            buildProxiedFallbackHtml({
+              url: currentUrl,
+              hostname: currentHost,
+              lang,
+            })
+          );
+        return;
+      }
+
+      const rawText = await upstream.text();
+      if (rawText.length > 2_500_000) {
+        res
+          .status(200)
+          .type('text/html; charset=utf-8')
+          .send(
+            buildProxiedFallbackHtml({
+              url: currentUrl,
+              hostname: currentHost,
+              lang,
+            })
+          );
+        return;
+      }
+
+      const rewrittenHtml = prepareProxiedGovtHtml(rawText, currentUrl);
+      res.status(200).type('text/html; charset=utf-8').send(rewrittenHtml);
+    } catch {
+      res
+        .status(200)
+        .type('text/html; charset=utf-8')
+        .send(
+          buildProxiedFallbackHtml({
+            url: initialCheck.normalizedUrl,
+            hostname: initialCheck.hostname,
+            lang,
+          })
+        );
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  });
+
+  // 10. Secure Allowlisted Static Asset Proxy for In-App Government Portal Styling (CSS/Images/Fonts/JS)
+  app.get('/api/govt-portal/asset', async (req: Request, res: Response) => {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    if (!checkRateLimit(`govt-asset:${ip}`, 400, 60_000)) {
+      res.status(429).end();
+      return;
+    }
+
+    const rawUrl = typeof req.query.url === 'string' ? req.query.url : '';
+    const check = validateGovtProxyUrl(rawUrl);
+    if (!check.valid || !check.normalizedUrl) {
+      res.status(400).end();
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10_000);
+
+    try {
+      let currentUrl = check.normalizedUrl;
+      let upstream: globalThis.Response | null = null;
+
+      for (let hop = 0; hop < 3; hop++) {
+        const resp = await fetch(currentUrl, {
+          method: 'GET',
+          redirect: 'manual',
+          signal: controller.signal,
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          },
+        });
+
+        if (resp.status >= 300 && resp.status < 400) {
+          const location = resp.headers.get('location');
+          if (!location) {
+            upstream = resp;
+            break;
+          }
+          const nextUrl = new URL(location, currentUrl).toString();
+          const hopCheck = validateGovtProxyUrl(nextUrl);
+          if (!hopCheck.valid || !hopCheck.normalizedUrl) {
+            res.status(403).end();
+            return;
+          }
+          currentUrl = hopCheck.normalizedUrl;
+          continue;
+        }
+
+        upstream = resp;
+        break;
+      }
+
+      if (!upstream || !upstream.ok) {
+        res.status(502).end();
+        return;
+      }
+
+      const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
+      const lowerCt = contentType.toLowerCase();
+
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cache-Control', 'public, max-age=1800');
+
+      if (lowerCt.includes('text/css')) {
+        const cssText = await upstream.text();
+        if (cssText.length > 2_000_000) {
+          res.status(413).end();
+          return;
+        }
+        res.status(200).type('text/css; charset=utf-8').send(rewriteProxiedGovtCss(cssText, currentUrl));
+        return;
+      }
+
+      const arrayBuf = await upstream.arrayBuffer();
+      if (arrayBuf.byteLength > 5_000_000) {
+        res.status(413).end();
+        return;
+      }
+
+      res.status(200).type(contentType).send(Buffer.from(arrayBuf));
+    } catch {
+      res.status(502).end();
+    } finally {
+      clearTimeout(timeoutId);
     }
   });
 
