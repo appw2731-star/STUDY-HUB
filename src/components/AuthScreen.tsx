@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
-  BookOpen,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -16,6 +15,7 @@ import {
 import { useStudyHub } from '../context/StudyHubContext';
 import { FloatingStudyBackdrop } from './FloatingStudyBackdrop';
 import { PWAInstallButton } from './PWAControls';
+import { StudyHubLogo } from './StudyHubLogo';
 import { TRANSLATIONS } from '../i18n/translations';
 import type { LanguageCode } from '../types/study';
 
@@ -25,7 +25,7 @@ export const AuthScreen: React.FC = () => {
   const { signInWithGoogle, signInWithEmail, signUpWithEmail, sendPasswordReset, enterOfflineWorkspace } =
     useStudyHub();
   const [mode, setMode] = useState<AuthMode>('login');
-  const [lang, setLang] = useState<LanguageCode>('en');
+  const [lang, setLang] = useState<LanguageCode>('bn');
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -40,26 +40,39 @@ export const AuthScreen: React.FC = () => {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const t = TRANSLATIONS[lang];
+  const brandName = lang === 'bn' ? 'স্টাডি হাব' : 'STUDY HUB';
 
   const formatFirebaseAuthError = (err: unknown): string => {
     const code = err instanceof Error ? err.message : String(err);
     if (code.includes('auth/operation-not-allowed')) {
-      return 'Email/Password sign-in is not yet enabled in Firebase Console (Authentication → Sign-in method). Use "Continue with Google" right now or enable Email/Password in Firebase Console.';
+      return lang === 'bn'
+        ? 'ইমেইল/পাসওয়ার্ড সাইন-ইন এখনো চালু করা হয়নি। গুগল দিয়ে চালিয়ে যান অথবা অফলাইনে ব্যবহার করুন।'
+        : 'Email/Password sign-in is not yet enabled. Use "Continue with Google" or the Offline Workspace.';
     }
     if (code.includes('auth/popup-closed-by-user')) {
-      return 'Google sign-in popup was closed before finishing. Please try again.';
+      return lang === 'bn'
+        ? 'গুগল লগইন সম্পন্ন হওয়ার আগেই পপআপ বন্ধ করা হয়েছে। আবার চেষ্টা করুন।'
+        : 'Google sign-in popup was closed before finishing. Please try again.';
     }
     if (code.includes('auth/invalid-credential') || code.includes('auth/wrong-password')) {
-      return 'Invalid email or password. Please check your credentials and try again.';
+      return lang === 'bn'
+        ? 'ইমেইল বা পাসওয়ার্ড সঠিক নয়। আবার যাচাই করে চেষ্টা করুন।'
+        : 'Invalid email or password. Please check your credentials and try again.';
     }
     if (code.includes('auth/email-already-in-use')) {
-      return 'An account with this email already exists. Switch to Sign In instead.';
+      return lang === 'bn'
+        ? 'এই ইমেইল দিয়ে ইতিমধ্যেই অ্যাকাউন্ট রয়েছে। অনুগ্রহ করে লগইন করুন।'
+        : 'An account with this email already exists. Switch to Sign In instead.';
     }
     if (code.includes('auth/weak-password')) {
-      return 'Password must be at least 6 characters long.';
+      return lang === 'bn'
+        ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'
+        : 'Password must be at least 6 characters long.';
     }
     if (code.includes('auth/invalid-email')) {
-      return 'Please enter a valid email address.';
+      return lang === 'bn'
+        ? 'সঠিক ইমেইল ঠিকানা লিখুন।'
+        : 'Please enter a valid email address.';
     }
     return code;
   };
@@ -83,7 +96,7 @@ export const AuthScreen: React.FC = () => {
     setSuccessMsg(null);
 
     if (!email.trim()) {
-      setErrorMsg('Please enter your email address.');
+      setErrorMsg(lang === 'bn' ? 'আপনার ইমেইল ঠিকানা লিখুন।' : 'Please enter your email address.');
       return;
     }
 
@@ -91,7 +104,11 @@ export const AuthScreen: React.FC = () => {
       setLoading(true);
       try {
         await sendPasswordReset(email);
-        setSuccessMsg('Password reset link sent! Check your inbox and spam folder.');
+        setSuccessMsg(
+          lang === 'bn'
+            ? 'পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে! আপনার ইনবক্স দেখুন।'
+            : 'Password reset link sent! Check your inbox and spam folder.'
+        );
       } catch (err) {
         setErrorMsg(formatFirebaseAuthError(err));
       } finally {
@@ -101,21 +118,29 @@ export const AuthScreen: React.FC = () => {
     }
 
     if (password.length < 6) {
-      setErrorMsg('Password must be at least 6 characters.');
+      setErrorMsg(
+        lang === 'bn'
+          ? 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।'
+          : 'Password must be at least 6 characters.'
+      );
       return;
     }
 
     if (mode === 'signup') {
       if (!fullName.trim()) {
-        setErrorMsg('Please enter your full name.');
+        setErrorMsg(lang === 'bn' ? 'আপনার পূর্ণ নাম লিখুন।' : 'Please enter your full name.');
         return;
       }
       if (password !== confirmPassword) {
-        setErrorMsg('Passwords do not match.');
+        setErrorMsg(lang === 'bn' ? 'পাসওয়ার্ড দুটি মেলেনি।' : 'Passwords do not match.');
         return;
       }
       if (!acceptedTerms) {
-        setErrorMsg('Please accept the Terms of Service and Privacy Policy to register.');
+        setErrorMsg(
+          lang === 'bn'
+            ? 'রেজিস্টার করতে শর্তাবলী ও গোপনীয়তা নীতিতে সম্মতি দিন।'
+            : 'Please accept the Terms of Service and Privacy Policy to register.'
+        );
         return;
       }
     }
@@ -127,7 +152,11 @@ export const AuthScreen: React.FC = () => {
       } else {
         const res = await signUpWithEmail(fullName, email, password);
         if (res.verificationSent) {
-          setSuccessMsg('Account created! A verification link was sent to your email.');
+          setSuccessMsg(
+            lang === 'bn'
+              ? 'অ্যাকাউন্ট তৈরি হয়েছে! আপনার ইমেইলে ভেরিফিকেশন লিংক পাঠানো হয়েছে।'
+              : 'Account created! A verification link was sent to your email.'
+          );
         }
       }
     } catch (err) {
@@ -139,16 +168,14 @@ export const AuthScreen: React.FC = () => {
 
   return (
     <div className="relative min-h-screen w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col justify-between overflow-x-hidden">
-      <FloatingStudyBackdrop density="rich" />
+      <FloatingStudyBackdrop density="subtle" />
 
       {/* Minimal Top Bar */}
       <header className="relative z-10 w-full max-w-7xl mx-auto px-6 py-5 flex items-center justify-between gap-6">
         <div className="flex items-center gap-3 shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-sky-600 flex items-center justify-center text-white shadow-md">
-            <BookOpen className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <span className="font-display text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-700 via-violet-700 to-sky-600 dark:from-indigo-300 dark:via-violet-300 dark:to-sky-300 bg-clip-text text-transparent whitespace-nowrap">
-            STUDY HUB
+          <StudyHubLogo size="md" />
+          <span className="font-display text-xl font-bold tracking-tight bg-gradient-to-r from-indigo-700 via-violet-700 to-sky-600 dark:from-cyan-300 dark:via-violet-300 dark:to-pink-300 bg-clip-text text-transparent whitespace-nowrap">
+            {brandName}
           </span>
         </div>
 
@@ -183,37 +210,49 @@ export const AuthScreen: React.FC = () => {
 
       {/* Main Split Showcase & Auth Card */}
       <main className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-        {/* Left: 3D Learning World Showcase */}
+        {/* Left: Focused Class 6-12 & Diploma Showcase */}
         <section className="lg:col-span-6 space-y-6">
-          <div className="space-y-3 rounded-2xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-white/75 dark:border-slate-800/80 p-5 sm:p-6 shadow-sm">
+          <div className="space-y-3 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-white/75 dark:border-slate-800/80 p-5 sm:p-6 shadow-sm">
             <p className="text-sm font-semibold text-indigo-600 dark:text-indigo-400">
               {t.tagline}
             </p>
-            <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 dark:text-white leading-[1.1]">
-              A universal 3D workspace built for every learner.
+            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+              {lang === 'bn'
+                ? '৬ষ্ঠ থেকে ১২শ শ্রেণি ও ডিপ্লোমা শিক্ষার্থীদের পূর্ণাঙ্গ পড়াশোনার সমাধান।'
+                : 'One complete study workspace for Class 6–12 & Diploma students.'}
             </h1>
-            <p className="text-base text-slate-700 dark:text-slate-200 max-w-xl leading-relaxed">
-              Designed for School, College, University, Madrasa, Diploma, and independent learners. Combine AI tutoring, visual mind maps, spaced-repetition flashcards, and offline notes in one calm study world.
+            <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 max-w-xl leading-relaxed">
+              {lang === 'bn'
+                ? 'স্কুল, কলেজ ও পলিটেকনিক ডিপ্লোমা শিক্ষার্থীদের জন্য এআই শিক্ষক, সরকারি সেবা পোর্টাল, ডিজিটাল ঘড়ি ও অ্যালার্ম, স্মার্ট নোটস, ফ্ল্যাশকার্ড এবং অফলাইন লাইব্রেরি এক অ্যাপেই।'
+                : 'Built specifically for Class 6–10 School, Class 11–12 College, and Polytechnic Diploma students with AI tutoring, Govt Services portals, digital clock & alarms, offline notes, and flashcards.'}
             </p>
           </div>
 
           <div className="relative rounded-3xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-2xl bg-slate-100 dark:bg-slate-900 aspect-[4/3]">
             <img
               src="/src/assets/images/auth_learning_cosmos_1795862809221.jpg"
-              alt="3D isometric study desk with colorful textbooks, open notebook, geometry ruler, pencils, school backpack, and mathematical polyhedron"
+              alt={
+                lang === 'bn'
+                  ? 'পাঠ্যবই, নোটবুক ও পড়াশোনার টেবিলের দৃশ্য'
+                  : 'Study desk with textbooks, open notebook, ruler, and study tools'
+              }
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent p-6 text-white">
-              <p className="text-sm font-semibold">Universal Education Streams</p>
+              <p className="text-sm font-semibold">
+                {lang === 'bn' ? 'সকল শিক্ষা স্তর এক সাথে' : 'Tailored Education Streams'}
+              </p>
               <p className="mt-1 text-xs text-slate-200">
-                School · College · University · Madrasa · Diploma · Self-Paced Skills
+                {lang === 'bn'
+                  ? '৬ষ্ঠ–১০ম শ্রেণি (স্কুল) · ১১শ–১২শ শ্রেণি (কলেজ) · ডিপ্লোমা ইন ইঞ্জিনিয়ারিং · সরকারি সেবা'
+                  : 'School (Class 6–10) · College (Class 11–12) · Diploma in Engineering · Govt Services'}
               </p>
             </div>
           </div>
         </section>
 
-        {/* Right: 3D Authentication Card */}
+        {/* Right: Authentication Card */}
         <section className="lg:col-span-6 w-full max-w-md mx-auto lg:ml-auto">
           <div className="card-3d rounded-3xl border border-slate-200/90 dark:border-slate-800 p-7 sm:p-8">
             <div className="flex items-center justify-between gap-4 mb-6">
@@ -223,19 +262,26 @@ export const AuthScreen: React.FC = () => {
                     ? t.welcomeBack
                     : mode === 'signup'
                       ? t.createAccount
-                      : 'Reset Password'}
+                      : lang === 'bn'
+                        ? 'পাসওয়ার্ড রিসেট'
+                        : 'Reset Password'}
                 </h2>
                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                   {mode === 'login'
-                    ? 'Sign in to sync your notes, flashcards, and progress.'
+                    ? lang === 'bn'
+                      ? 'আপনার নোট, ফ্ল্যাশকার্ড ও অগ্রগতি সিঙ্ক করতে লগইন করুন।'
+                      : 'Sign in to sync your notes, flashcards, and progress.'
                     : mode === 'signup'
-                      ? 'Start your personalized learning path in seconds.'
-                      : 'Enter your email and we will send a reset link.'}
+                      ? lang === 'bn'
+                        ? 'কয়েক সেকেন্ডেই আপনার পড়াশোনার অ্যাকাউন্ট খুলুন।'
+                        : 'Start your personalized learning path in seconds.'
+                      : lang === 'bn'
+                        ? 'আপনার ইমেইল দিন, আমরা রিসেট লিংক পাঠিয়ে দেব।'
+                        : 'Enter your email and we will send a reset link.'}
                 </p>
               </div>
             </div>
 
-            {/* Segmented Mode Switcher */}
             {mode !== 'reset' && (
               <div className="grid grid-cols-2 gap-1 p-1 mb-6 rounded-xl bg-slate-100 dark:bg-slate-800/80">
                 <button
@@ -271,7 +317,6 @@ export const AuthScreen: React.FC = () => {
               </div>
             )}
 
-            {/* Google Sign-In Primary Button */}
             {mode !== 'reset' && (
               <>
                 <button
@@ -303,7 +348,9 @@ export const AuthScreen: React.FC = () => {
 
                 <div className="relative my-5 flex items-center">
                   <div className="flex-1 border-t border-slate-200 dark:border-slate-800" />
-                  <span className="px-3 text-xs text-slate-400">or with email</span>
+                  <span className="px-3 text-xs text-slate-400">
+                    {lang === 'bn' ? 'অথবা ইমেইল দিয়ে' : 'or with email'}
+                  </span>
                   <div className="flex-1 border-t border-slate-200 dark:border-slate-800" />
                 </div>
               </>
@@ -332,7 +379,7 @@ export const AuthScreen: React.FC = () => {
               {mode === 'signup' && (
                 <div>
                   <label htmlFor="auth-name" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Full Name
+                    {lang === 'bn' ? 'পূর্ণ নাম' : 'Full Name'}
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -341,7 +388,7 @@ export const AuthScreen: React.FC = () => {
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g., Rafiqul Islam"
+                      placeholder={lang === 'bn' ? 'যেমন: রফিকুল ইসলাম' : 'e.g., Rafiqul Islam'}
                       required
                       className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
@@ -351,7 +398,7 @@ export const AuthScreen: React.FC = () => {
 
               <div>
                 <label htmlFor="auth-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Email Address
+                  {lang === 'bn' ? 'ইমেইল ঠিকানা' : 'Email Address'}
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -360,7 +407,7 @@ export const AuthScreen: React.FC = () => {
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="student@example.com"
+                    placeholder={lang === 'bn' ? 'আপনার ইমেইল লিখুন' : 'student@example.com'}
                     required
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
@@ -370,7 +417,7 @@ export const AuthScreen: React.FC = () => {
               {mode !== 'reset' && (
                 <div>
                   <label htmlFor="auth-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Password
+                    {lang === 'bn' ? 'পাসওয়ার্ড' : 'Password'}
                   </label>
                   <div className="relative">
                     <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -379,13 +426,21 @@ export const AuthScreen: React.FC = () => {
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="At least 6 characters"
+                      placeholder={lang === 'bn' ? 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড' : 'At least 6 characters'}
                       required
                       className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-10 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
                     <button
                       type="button"
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={
+                        showPassword
+                          ? lang === 'bn'
+                            ? 'পাসওয়ার্ড লুকান'
+                            : 'Hide password'
+                          : lang === 'bn'
+                          ? 'পাসওয়ার্ড দেখুন'
+                          : 'Show password'
+                      }
                       onClick={() => setShowPassword((v) => !v)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                     >
@@ -398,7 +453,7 @@ export const AuthScreen: React.FC = () => {
               {mode === 'signup' && (
                 <div>
                   <label htmlFor="auth-confirm" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Confirm Password
+                    {lang === 'bn' ? 'পাসওয়ার্ড নিশ্চিত করুন' : 'Confirm Password'}
                   </label>
                   <div className="relative">
                     <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -407,7 +462,7 @@ export const AuthScreen: React.FC = () => {
                       type={showPassword ? 'text' : 'password'}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Re-enter password"
+                      placeholder={lang === 'bn' ? 'পুনরায় পাসওয়ার্ড লিখুন' : 'Re-enter password'}
                       required
                       className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 pl-10 pr-4 py-2.5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     />
@@ -449,7 +504,9 @@ export const AuthScreen: React.FC = () => {
                     className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                   />
                   <span>
-                    I agree to STUDY HUB’s Terms of Service and Privacy Policy for storing my study materials securely.
+                    {lang === 'bn'
+                      ? 'আমি স্টাডি হাবের শর্তাবলী এবং গোপনীয়তা নীতিতে সম্মত আছি।'
+                      : 'I agree to STUDY HUB’s Terms of Service and Privacy Policy for storing my study materials securely.'}
                   </span>
                 </label>
               )}
@@ -468,7 +525,9 @@ export const AuthScreen: React.FC = () => {
                         ? t.signIn
                         : mode === 'signup'
                           ? t.signUp
-                          : 'Send Reset Link'}
+                          : lang === 'bn'
+                            ? 'রিসেট লিংক পাঠান'
+                            : 'Send Reset Link'}
                     </span>
                     <ArrowRight className="w-4 h-4" aria-hidden="true" />
                   </>
@@ -485,7 +544,7 @@ export const AuthScreen: React.FC = () => {
                   }}
                   className="w-full py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer"
                 >
-                  Back to Sign In
+                  {lang === 'bn' ? 'লগইন পেজে ফিরে যান' : 'Back to Sign In'}
                 </button>
               )}
             </form>
@@ -494,7 +553,7 @@ export const AuthScreen: React.FC = () => {
             <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
-                <span>Firebase Auth & Offline IndexedDB</span>
+                <span>{lang === 'bn' ? 'অফলাইন ডেটা সুরক্ষা সক্রিয়' : 'Secure Cloud & Offline Storage'}</span>
               </div>
               <button
                 type="button"
@@ -509,10 +568,14 @@ export const AuthScreen: React.FC = () => {
       </main>
 
       <footer className="relative z-10 w-full max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-        <span>STUDY HUB · Universal Learning Platform</span>
+        <span>
+          {lang === 'bn'
+            ? 'স্টাডি হাব · ৬ষ্ঠ–১২শ শ্রেণি ও ডিপ্লোমা শিক্ষার্থীদের জন্য'
+            : 'STUDY HUB · Built for Class 6–12 & Diploma Students'}
+        </span>
         <span className="inline-flex items-center gap-1.5">
           <Globe className="w-3.5 h-3.5" aria-hidden="true" />
-          English & বাংলা · PWA Offline Ready
+          {lang === 'bn' ? 'বাংলা ও ইংরেজি · অফলাইন সাপোর্ট' : 'English & Bengali · Offline Ready'}
         </span>
       </footer>
     </div>

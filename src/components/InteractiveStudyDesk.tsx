@@ -3,6 +3,7 @@ import { BookOpen, PenTool, Timer } from 'lucide-react';
 import { useLightingTheme } from '../context/LightingThemeContext';
 import { useFocusTimer } from '../context/FocusTimerContext';
 import { useStudyHub } from '../context/StudyHubContext';
+import { localizeDigits } from '../utils/clockAlarmEngine';
 
 interface Props {
   xpLevel: number;
@@ -106,7 +107,9 @@ export const InteractiveStudyDesk: React.FC<Props> = ({
             isDaylight ? 'text-indigo-700' : 'text-slate-300'
           }`}
         >
-          Lv.{xpLevel} · {xpTitle} ({totalXp} XP)
+          {lang === 'bn'
+            ? `লেভেল ${localizeDigits(xpLevel, 'bn')} · ${xpTitle} (${localizeDigits(totalXp, 'bn')} পয়েন্ট)`
+            : `Lv.${xpLevel} · ${xpTitle} (${totalXp} XP)`}
         </span>
       </div>
 
@@ -233,7 +236,7 @@ export const InteractiveStudyDesk: React.FC<Props> = ({
               fontWeight="700"
               fontFamily="var(--font-mono)"
             >
-              {dueFlashcards} DUE
+              {lang === 'bn' ? `${localizeDigits(dueFlashcards, 'bn')} বাকি` : `${dueFlashcards} DUE`}
             </text>
           </g>
 
@@ -304,7 +307,7 @@ export const InteractiveStudyDesk: React.FC<Props> = ({
               data-testid="desk-laptop-timer"
               fontFamily="var(--font-mono)"
             >
-              {formattedTime}
+              {localizeDigits(formattedTime, lang)}
             </text>
 
             {/* Live Focus Progress Bar */}
@@ -327,12 +330,20 @@ export const InteractiveStudyDesk: React.FC<Props> = ({
               fontFamily="var(--font-sans)"
             >
               {mode === 'focus'
-                ? 'POMODORO'
+                ? lang === 'bn'
+                  ? 'পোমোডোরো'
+                  : 'POMODORO'
                 : mode === 'short-break'
-                  ? 'SHORT BREAK'
+                  ? lang === 'bn'
+                    ? 'ছোট বিরতি'
+                    : 'SHORT BREAK'
                   : mode === 'long-break'
-                    ? 'LONG BREAK'
-                    : 'STOPWATCH'}
+                    ? lang === 'bn'
+                      ? 'দীর্ঘ বিরতি'
+                      : 'LONG BREAK'
+                    : lang === 'bn'
+                      ? 'স্টপওয়াচ'
+                      : 'STOPWATCH'}
             </text>
 
             {/* Sleek Aluminum Laptop Base */}
@@ -410,7 +421,7 @@ export const InteractiveStudyDesk: React.FC<Props> = ({
           }`}
         >
           <Timer className="w-3.5 h-3.5 shrink-0" style={{ color: themeConfig.laptopAccent }} aria-hidden="true" />
-          <span className="font-mono-num truncate">{formattedTime}</span>
+          <span className="font-mono-num truncate">{localizeDigits(formattedTime, lang)}</span>
         </button>
 
         <button

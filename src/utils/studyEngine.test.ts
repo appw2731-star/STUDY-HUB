@@ -18,6 +18,10 @@ import {
   formatDeadlineCountdown,
   buildQuickNoteDraft,
   buildCommandPaletteResults,
+  DIPLOMA_DEPARTMENTS,
+  resolveDiplomaDepartment,
+  getCurriculumSubjects,
+  filterCurriculumContent,
 } from './studyEngine';
 
 test('SM-2 spaced repetition schedules Good and Again ratings accurately', () => {
@@ -433,6 +437,213 @@ test('buildCommandPaletteResults searches sections, notes, and library chapter t
   assert.equal(noteHits.length, 1);
   assert.equal(noteHits[0].noteId, 'n1');
 });
+
+test('resolveDiplomaDepartment and getCurriculumSubjects resolve Diploma departments cleanly', () => {
+  assert.equal(DIPLOMA_DEPARTMENTS.length, 5);
+  assert.equal(
+    resolveDiplomaDepartment({
+      educationCategory: 'diploma',
+      department: 'Power Technology',
+      groupOrDepartment: 'Electrical Technology',
+    }),
+    'Power Technology'
+  );
+  assert.equal(
+    resolveDiplomaDepartment({
+      educationCategory: 'diploma',
+      groupOrDepartment: 'Civil Technology',
+    }),
+    'Civil Technology'
+  );
+  assert.equal(
+    resolveDiplomaDepartment({
+      educationCategory: 'university',
+      department: 'Power Technology',
+      groupOrDepartment: 'Computer Science & Engineering',
+    }),
+    null
+  );
+
+  const civilSubjects = getCurriculumSubjects({
+    educationCategory: 'diploma',
+    department: 'Civil Technology',
+    subjects: ['Soil Mechanics'],
+  });
+  assert.equal(civilSubjects.includes('Surveying'), true);
+  assert.equal(civilSubjects.includes('Soil Mechanics'), true);
+});
+
+test('filterCurriculumContent prioritizes Diploma department guides, notes, flashcards, and tasks', () => {
+  const sampleResources = [
+    {
+      id: 'lib_diploma_power',
+      title: 'Power Technology & Thermal Engineering Guide',
+      author: 'BTEB Series',
+      subject: 'Power Engineering Fundamentals',
+      educationCategory: 'diploma' as const,
+      level: 'Diploma in Engineering (Power Technology)',
+      resourceType: 'book' as const,
+      language: 'bilingual' as const,
+      description: 'IC engines, steam boilers, hydraulics, and refrigeration.',
+      chapters: [{ title: 'Ch 1', summary: 'IC Engines', content: 'Four stroke' }],
+      published: true,
+      createdBy: 'system',
+      createdAt: '',
+      updatedAt: '',
+    },
+    {
+      id: 'lib_diploma_civil',
+      title: 'Civil Technology: Surveying & Structural Mechanics Handbook',
+      author: 'BTEB Series',
+      subject: 'Surveying',
+      educationCategory: 'diploma' as const,
+      level: 'Diploma in Engineering (Civil Technology)',
+      resourceType: 'pdf-guide' as const,
+      language: 'bilingual' as const,
+      description: 'Chain surveying, leveling, and concrete mix ratios.',
+      chapters: [{ title: 'Ch 1', summary: 'Surveying', content: 'Reduced Level' }],
+      published: true,
+      createdBy: 'system',
+      createdAt: '',
+      updatedAt: '',
+    },
+    {
+      id: 'lib_arabic',
+      title: 'Essentials of Arabic Grammar',
+      author: 'Al-Bayan',
+      subject: 'Arabic Grammar (Nahw & Sarf)',
+      educationCategory: 'madrasa' as const,
+      level: 'Alim',
+      resourceType: 'notes' as const,
+      language: 'bilingual' as const,
+      description: 'Nominal and verbal sentences.',
+      chapters: [{ title: 'Ch 1', summary: 'Kalimah', content: 'Ism' }],
+      published: true,
+      createdBy: 'system',
+      createdAt: '',
+      updatedAt: '',
+    },
+  ];
+
+  const sampleNotes = [
+    {
+      id: 'n_power',
+      ownerId: 'u1',
+      title: 'Four-Stroke Engine Efficiency',
+      subject: 'Automobile & IC Engines',
+      folder: 'Power',
+      color: 'orange' as const,
+      content: 'Otto cycle formulas',
+      createdAt: '',
+      updatedAt: '',
+    },
+    {
+      id: 'n_arabic',
+      ownerId: 'u1',
+      title: 'Arabic Verb Forms',
+      subject: 'Arabic Grammar (Nahw & Sarf)',
+      folder: 'Language',
+      color: 'emerald' as const,
+      content: 'Awzan',
+      createdAt: '',
+      updatedAt: '',
+    },
+  ];
+
+  const sampleFlashcards = [
+    {
+      id: 'fc_power',
+      ownerId: 'u1',
+      deck: 'Thermodynamics',
+      subject: 'Thermodynamics & Heat Engines',
+      front: 'First Law?',
+      back: 'dQ = dU + dW',
+      easeFactor: 2.5,
+      intervalDays: 1,
+      repetitions: 0,
+      nextReviewAt: 0,
+      createdAt: '',
+      updatedAt: '',
+    },
+    {
+      id: 'fc_arabic',
+      ownerId: 'u1',
+      deck: 'Arabic',
+      subject: 'Arabic Grammar (Nahw & Sarf)',
+      front: 'Kalimah?',
+      back: 'Ism, Fil, Harf',
+      easeFactor: 2.5,
+      intervalDays: 1,
+      repetitions: 0,
+      nextReviewAt: 0,
+      createdAt: '',
+      updatedAt: '',
+    },
+  ];
+
+  const sampleTasks = [
+    {
+      id: 't_power',
+      ownerId: 'u1',
+      title: 'Steam Boiler Diagram Practice',
+      subject: 'Power Plant Engineering',
+      dayOfWeek: 'Mon' as const,
+      startTime: '18:00',
+      dueDate: '2026-11-29',
+      priority: 'urgent' as const,
+      completed: false,
+      reminderEnabled: true,
+      createdAt: '',
+      updatedAt: '',
+    },
+    {
+      id: 't_arabic',
+      ownerId: 'u1',
+      title: 'Arabic Essay Draft',
+      subject: 'Arabic Grammar (Nahw & Sarf)',
+      dayOfWeek: 'Tue' as const,
+      startTime: '19:00',
+      dueDate: '2026-11-29',
+      priority: 'medium' as const,
+      completed: false,
+      reminderEnabled: false,
+      createdAt: '',
+      updatedAt: '',
+    },
+  ];
+
+  const filtered = filterCurriculumContent({
+    profile: {
+      educationCategory: 'diploma',
+      department: 'Power Technology',
+      groupOrDepartment: 'Power Technology',
+      subjects: ['Power Engineering Fundamentals', 'Thermodynamics & Heat Engines'],
+    },
+    libraryResources: sampleResources,
+    notes: sampleNotes,
+    flashcards: sampleFlashcards,
+    tasks: sampleTasks,
+  });
+
+  assert.equal(filtered.isDiploma, true);
+  assert.equal(filtered.department, 'Power Technology');
+  assert.equal(filtered.curriculumLabel, 'Diploma · Power Technology');
+  assert.equal(filtered.libraryResources[0].id, 'lib_diploma_power');
+  assert.equal(filtered.libraryResources.some((r) => r.id === 'lib_arabic'), false);
+  assert.deepEqual(
+    filtered.notes.map((n) => n.id),
+    ['n_power']
+  );
+  assert.deepEqual(
+    filtered.flashcards.map((c) => c.id),
+    ['fc_power']
+  );
+  assert.deepEqual(
+    filtered.tasks.map((t) => t.id),
+    ['t_power']
+  );
+});
+
 
 
 

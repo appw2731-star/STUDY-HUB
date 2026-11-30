@@ -21,6 +21,7 @@ import { useStudyHub } from '../context/StudyHubContext';
 import { usePWAInstall } from '../context/PWAInstallContext';
 import { getSyncStatusDescriptor } from '../utils/swUpdateManager';
 import { buildAppLauncherHtml } from '../utils/lightingThemes';
+import { StudyHubLogo } from './StudyHubLogo';
 
 export { usePWAInstall };
 
@@ -137,21 +138,18 @@ export const PWAInstallButton: React.FC<{
             setShowGuide(true);
           }
         }}
-        aria-label={lang === 'bn' ? 'STUDY HUB অ্যাপ ডাউনলোড করুন' : 'Download STUDY HUB App'}
+        aria-label={lang === 'bn' ? 'স্টাডি হাব অ্যাপ ডাউনলোড করুন' : 'Download STUDY HUB App'}
         className={`inline-flex items-center justify-center gap-1.5 rounded-xl font-semibold transition whitespace-nowrap shrink-0 cursor-pointer bg-gradient-to-r from-indigo-600 to-violet-600 hover:brightness-110 text-white shadow-sm ${
           fullWidth
             ? 'w-full px-3.5 py-2.5 text-xs'
             : compact
-              ? 'px-3 py-1.5 text-xs'
+              ? 'p-2 sm:px-3 sm:py-1.5 text-xs'
               : 'px-3.5 py-2 text-xs'
         }`}
       >
         <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         {compact ? (
-          <>
-            <span className="sm:hidden">{lang === 'bn' ? 'ডাউনলোড' : 'Get App'}</span>
-            <span className="hidden sm:inline">{buttonLabel}</span>
-          </>
+          <span className="hidden sm:inline">{buttonLabel}</span>
         ) : (
           <span>{buttonLabel}</span>
         )}
@@ -173,18 +171,21 @@ export const PWAInstallButton: React.FC<{
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4">
-                <div>
-                  <h3
-                    id="pwa-install-title"
-                    className="font-display text-lg font-bold text-slate-900 dark:text-white"
-                  >
-                    {lang === 'bn' ? 'STUDY HUB অ্যাপ ডাউনলোড ও ইনস্টল' : 'Download & Install STUDY HUB App'}
-                  </h3>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    {lang === 'bn'
-                      ? 'ফোন, ম্যাক বা কম্পিউটারে ডাউনলোড করে ইন্টারনেট ছাড়াই পড়াশোনা করুন।'
-                      : 'Install directly on Android, iPhone, Mac, or PC to launch fullscreen and study offline.'}
-                  </p>
+                <div className="flex items-start gap-3">
+                  <StudyHubLogo size="md" className="mt-0.5" />
+                  <div>
+                    <h3
+                      id="pwa-install-title"
+                      className="font-display text-lg font-bold text-slate-900 dark:text-white"
+                    >
+                      {lang === 'bn' ? 'স্টাডি হাব অ্যাপ ডাউনলোড ও ইনস্টল' : 'Download & Install STUDY HUB App'}
+                    </h3>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      {lang === 'bn'
+                        ? 'ফোন, ম্যাক বা কম্পিউটারে ডাউনলোড করে ইন্টারনেট ছাড়াই পড়াশোনা করুন।'
+                        : 'Install directly on Android, iPhone, Mac, or PC to launch fullscreen and study offline.'}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -431,9 +432,7 @@ export const PWAInstallBanner: React.FC = () => {
       className="card-3d rounded-2xl border border-indigo-200/80 dark:border-indigo-800/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
     >
       <div className="flex items-center gap-3 min-w-0">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <Download className="w-4 h-4" aria-hidden="true" />
-        </div>
+        <StudyHubLogo size="sm" />
         <div className="min-w-0">
           <p className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
             {lang === 'bn'

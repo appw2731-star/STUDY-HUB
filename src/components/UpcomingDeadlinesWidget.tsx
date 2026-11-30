@@ -19,9 +19,11 @@ import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { useStudyHub } from '../context/StudyHubContext';
 import {
   formatDeadlineCountdown,
+  localizeEducationTerm,
   selectUpcomingDeadlineTasks,
   type DeadlineReason,
 } from '../utils/studyEngine';
+import { localizeDigits } from '../utils/clockAlarmEngine';
 import type { StudyTask } from '../types/study';
 
 function tsToIso(val: unknown): string {
@@ -34,6 +36,8 @@ function tsToIso(val: unknown): string {
 
 export interface UpcomingDeadlinesWidgetProps {
   className?: string;
+  subjectFilter?: string[] | null;
+  curriculumLabel?: string;
 }
 
 /**
@@ -43,6 +47,8 @@ export interface UpcomingDeadlinesWidgetProps {
  */
 export const UpcomingDeadlinesWidget: React.FC<UpcomingDeadlinesWidgetProps> = ({
   className = '',
+  subjectFilter = null,
+  curriculumLabel,
 }) => {
   const {
     authReady,
@@ -114,11 +120,16 @@ export const UpcomingDeadlinesWidget: React.FC<UpcomingDeadlinesWidgetProps> = (
   }, [authReady, firebaseUser]);
 
   const effectiveTasks = useMemo(() => {
-    if (firebaseUser && firestoreTasks !== null) {
-      return firestoreTasks;
-    }
-    return contextTasks;
-  }, [firebaseUser, firestoreTasks, contextTasks]);
+    const base =
+      firebaseUser && firestoreTasks !== null ? firestoreTasks : contextTasks;
+    if (!subjectFilter || subjectFilter.length === 0) return base;
+    const lowered = subjectFilter.map((s) => s.toLowerCase());
+    return base.filter((task) => {
+      const subj = task.subject.toLowerCase();
+      const title = task.title.toLowerCase();
+      return lowered.some((s) => subj === s || subj.includes(s) || s.includes(subj) || title.includes(s));
+    });
+  }, [firebaseUser, firestoreTasks, contextTasks, subjectFilter]);
 
   const deadlineItems = useMemo(
     () => selectUpcomingDeadlineTasks(effectiveTasks, new Date(nowMs)),
@@ -196,9 +207,13 @@ export const UpcomingDeadlinesWidget: React.FC<UpcomingDeadlinesWidgetProps> = (
               {lang === 'bn' ? 'আসন্ন সময়সীমা' : 'Upcoming Deadlines'}
             </h2>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              {lang === 'bn'
-                ? 'জরুরি বা আজকের নির্ধারিত কাজসমূহ'
-                : 'Urgent & due-today planner tasks'}
+              {subjectFilter && curriculumLabel
+                ? lang === 'bn'
+                  ? `ফিল্টারকৃত: ${curriculumLabel}`
+                  : `Filtered to ${curriculumLabel}`
+                : lang === 'bn'
+                  ? 'জরুরি বা আজকের নির্ধারিত কাজসমূহ'
+                  : 'Urgent & due-today planner tasks'}
             </p>
           </div>
         </div>
@@ -255,7 +270,7 @@ export const UpcomingDeadlinesWidget: React.FC<UpcomingDeadlinesWidgetProps> = (
 
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                      {item.task.title}
+                      {localizeEducationTerm(item.task.title, lang)}
                     </p>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                       <span className={`font-semibold ${meta.textClass}`}>
@@ -265,12 +280,12 @@ export const UpcomingDeadlinesWidget: React.FC<UpcomingDeadlinesWidgetProps> = (
                         {meta.label}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span className="truncate">{item.task.subject}</span>
+                      <span className="truncate">{localizeEducationTerm(item.task.subject, lang)}</span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-num">
                         {item.isDueToday
-                          ? `${lang === 'bn' ? 'আজ' : 'Today'} ${item.task.startTime || '23:59'}`
-                          : `${item.task.dueDate} ${item.task.startTime || ''}`.trim()}
+                          ? `${lang === 'bn' ? 'আজ' : 'Today'} ${localizeDigits(item.task.startTime || '23:59', lang)}`
+                          : localizeDigits(`${item.task.dueDate} ${item.task.startTime || ''}`.trim(), lang)}
                       </span>
                     </p>
                   </div>
@@ -287,7 +302,9 @@ export const UpcomingDeadlinesWidget: React.FC<UpcomingDeadlinesWidgetProps> = (
                   }`}
                 >
                   <p className="font-mono-num text-xs font-bold leading-none whitespace-nowrap">
-                    {countdown.clock}
+                    {lang === 'bn'
+                      ? localizeDigits(countdown.clock.replace('d ', 'দিন '), 'bn')
+                      : countdown.clock}
                   </p>
                   <p className="mt-0.5 text-[10px] font-medium opacity-80 leading-none whitespace-nowrap">
                     {countdown.isOverdue
@@ -311,9 +328,13 @@ export const UpcomingDeadlinesWidget: React.FC<UpcomingDeadlinesWidgetProps> = (
               {lang === 'bn' ? 'সব জরুরি কাজ সম্পন্ন!' : 'All caught up for today'}
             </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
-              {lang === 'bn'
-                ? 'কোনো জরুরি বা আজকের নির্ধারিত কাজ বাকি নেই। প্ল্যানারে নতুন সময়সীমা যোগ করুন।'
-                : 'No urgent tasks or deadlines due today. Add an urgent block in Study Planner anytime.'}
+              {subjectFilter && curriculumLabel
+                ? lang === 'bn'
+                  ? `${curriculumLabel} কারিকুলামের জন্য আজ কোনো জরুরি সময়সীমা নেই।`
+                  : `No urgent deadlines for ${curriculumLabel} today. Schedule one in Study Planner anytime.`
+                : lang === 'bn'
+                  ? 'কোনো জরুরি বা আজকের নির্ধারিত কাজ বাকি নেই। প্ল্যানারে নতুন সময়সীমা যোগ করুন।'
+                  : 'No urgent tasks or deadlines due today. Add an urgent block in Study Planner anytime.'}
             </p>
             <button
               type="button"

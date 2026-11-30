@@ -78,25 +78,31 @@ function createDefaultProfile(uid: string, displayName: string, email: string, p
   const now = new Date().toISOString();
   return {
     uid,
-    displayName: displayName.slice(0, VALIDATION_LIMITS.displayNameMax) || 'Learner',
+    displayName: displayName.slice(0, VALIDATION_LIMITS.displayNameMax) || 'শিক্ষার্থী',
     email: email.slice(0, 200),
     photoURL: photoURL.slice(0, 600),
-    educationCategory: 'university',
-    level: 'Undergraduate (BSc / BA / BBA)',
-    board: 'Public University',
-    groupOrDepartment: 'Computer Science & Engineering',
-    semesterOrYear: 'Semester 2',
-    subjects: ['Mathematics', 'Physics', 'Data Structures & Algorithms', 'English'],
+    educationCategory: 'diploma',
+    level: 'Diploma in Engineering',
+    board: 'Technical Education Board (BTEB)',
+    groupOrDepartment: 'Power Technology',
+    department: 'Power Technology',
+    semesterOrYear: '1st Semester',
+    subjects: [
+      'Power Engineering Fundamentals',
+      'Thermodynamics & Heat Engines',
+      'Automobile & IC Engines',
+      'Engineering Drawing',
+    ],
     onboardingCompleted: false,
-    language: 'en',
+    language: 'bn',
     theme: 'light',
     xp: 120,
     streakDays: 3,
     dailyGoalMinutes: 45,
     todayMinutes: 20,
     badges: ['first-spark'],
-    bookmarkedResources: ['lib_physics_mechanics'],
-    recentResources: ['lib_effective_learning'],
+    bookmarkedResources: ['lib_diploma_power_fundamentals'],
+    recentResources: ['lib_diploma_power_fundamentals'],
     notificationsEnabled: true,
     privacyPublicProfile: true,
     aiDetailLevel: 'balanced',
@@ -380,8 +386,18 @@ const DEFAULT_ADMIN_CONFIG: AdminConfig = {
   id: 'platform',
   aiDailyLimitPerUser: 100,
   aiModelName: 'gemini-4-hydrogen',
-  announcement: 'Welcome to STUDY HUB — Universal Learning Platform for School, College, University, Madrasa, Diploma & Self-Learners.',
-  customSubjects: ['Physics', 'Mathematics', 'Biology', 'Chemistry', 'Arabic Grammar (Nahw & Sarf)', 'Data Structures & Algorithms', 'Basic Electronics', 'English'],
+  announcement: '',
+  customSubjects: [
+    'Mathematics',
+    'Physics',
+    'Chemistry',
+    'Biology',
+    'English',
+    'Bengali',
+    'ICT',
+    'Power Engineering Fundamentals',
+    'Basic Electronics',
+  ],
   maintenanceMode: false,
   updatedAt: new Date().toISOString(),
 };
@@ -1184,26 +1200,37 @@ export const StudyHubProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const current = profileRef.current;
       if (!current) return;
       const now = new Date().toISOString();
+      const rawDept =
+        patch.department !== undefined ? patch.department : current.department;
+      const cleanDept =
+        typeof rawDept === 'string' ? rawDept.trim().slice(0, 120) : undefined;
+
       const updated: UserProfile = {
         ...current,
         ...patch,
         displayName: (patch.displayName ?? current.displayName).slice(0, VALIDATION_LIMITS.displayNameMax),
         subjects: (patch.subjects ?? current.subjects).slice(0, VALIDATION_LIMITS.subjectsMax),
+        ...(cleanDept !== undefined ? { department: cleanDept } : {}),
         updatedAt: now,
       };
+      if (cleanDept === undefined) {
+        delete updated.department;
+      }
       profileRef.current = updated;
       setProfile(updated);
       await idbPut('profile', updated.uid, updated);
 
       if (canWriteCloud && firebaseUser) {
         const ref = doc(db, 'users', firebaseUser.uid);
+        const stripUndefined = (obj: Record<string, unknown>) =>
+          Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined));
         try {
           const exists = (await getDoc(ref)).exists();
           if (exists) {
             const { uid: _u, email: _e, createdAt: _c, ...allowedPatch } = updated;
-            await updateDoc(ref, { ...allowedPatch, updatedAt: serverTimestamp() });
+            await updateDoc(ref, { ...stripUndefined(allowedPatch), updatedAt: serverTimestamp() });
           } else {
-            await setDoc(ref, { ...updated, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+            await setDoc(ref, { ...stripUndefined(updated as unknown as Record<string, unknown>), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
           }
         } catch (err) {
           handleFirestoreError(err, OperationType.UPDATE, `users/${firebaseUser.uid}`);

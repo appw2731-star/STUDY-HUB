@@ -17,6 +17,7 @@ export interface EducationTaxonomy {
   labelEn: string;
   labelBn: string;
   subtitleEn: string;
+  subtitleBn: string;
   levels: string[];
   boards: string[];
   groups: string[];
@@ -25,12 +26,19 @@ export interface EducationTaxonomy {
   departmentSubjects?: Record<string, string[]>;
 }
 
+/**
+ * Focused student categories shown in Onboarding, Settings, and Library filters:
+ * Classes 6–10 (School), Classes 11–12 (College), and Diploma in Engineering.
+ */
+export const ACTIVE_STUDENT_CATEGORIES: EducationCategory[] = ['school', 'college', 'diploma'];
+
 export const EDUCATION_TAXONOMIES: Record<EducationCategory, EducationTaxonomy> = {
   school: {
     id: 'school',
-    labelEn: 'School',
-    labelBn: 'স্কুল',
-    subtitleEn: 'High School & Secondary (Classes 6–10)',
+    labelEn: 'School (Class 6–10)',
+    labelBn: 'স্কুল (৬ষ্ঠ–১০ম শ্রেণি)',
+    subtitleEn: 'Secondary & SSC (Classes 6 to 10)',
+    subtitleBn: 'মাধ্যমিক ও এসএসসি (৬ষ্ঠ থেকে ১০ম শ্রেণি)',
     levels: ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10 / SSC'],
     boards: ['National Curriculum (NCTB)', 'English Version / O-Level'],
     groups: ['General', 'Science', 'Business Studies', 'Humanities'],
@@ -39,10 +47,11 @@ export const EDUCATION_TAXONOMIES: Record<EducationCategory, EducationTaxonomy> 
   },
   college: {
     id: 'college',
-    labelEn: 'College',
-    labelBn: 'কলেজ',
-    subtitleEn: 'Higher Secondary (HSC / A-Level)',
-    levels: ['HSC 1st Year (Class 11)', 'HSC 2nd Year (Class 12)', 'Admission Prep'],
+    labelEn: 'College (Class 11–12)',
+    labelBn: 'কলেজ (১১শ–১২শ শ্রেণি)',
+    subtitleEn: 'Higher Secondary & HSC (Classes 11 to 12)',
+    subtitleBn: 'উচ্চমাধ্যমিক ও এইচএসসি (১১শ ও ১২শ শ্রেণি)',
+    levels: ['HSC 1st Year (Class 11)', 'HSC 2nd Year (Class 12)'],
     boards: ['National Higher Secondary Board', 'Cambridge / Edexcel'],
     groups: ['Science', 'Business Studies', 'Humanities'],
     semesters: ['1st Year', '2nd Year', 'Board Exam'],
@@ -53,6 +62,7 @@ export const EDUCATION_TAXONOMIES: Record<EducationCategory, EducationTaxonomy> 
     labelEn: 'University',
     labelBn: 'বিশ্ববিদ্যালয়',
     subtitleEn: 'Undergraduate, Honours & Masters',
+    subtitleBn: 'স্নাতক, অনার্স ও মাস্টার্স',
     levels: ['Undergraduate (BSc / BA / BBA)', 'Honours', 'Masters (MSc / MA / MBA)'],
     boards: ['Public University', 'Private University', 'National University'],
     groups: ['Computer Science & Engineering', 'Electrical & Mechanical', 'Business & Economics', 'Arts & Social Sciences'],
@@ -64,6 +74,7 @@ export const EDUCATION_TAXONOMIES: Record<EducationCategory, EducationTaxonomy> 
     labelEn: 'Madrasa',
     labelBn: 'মাদ্রাসা',
     subtitleEn: 'Alia & Qawmi (Dakhil, Alim, Fazil, Kamil)',
+    subtitleBn: 'আলিয়া ও কওমি (দাখিল, আলিম, ফাজিল, কামিল)',
     levels: ['Dakhil', 'Alim', 'Fazil', 'Kamil'],
     boards: ['Madrasa Education Board', 'Befaq / Qawmi Board'],
     groups: ['General / Islamic Studies', 'Science', 'Muzabbid / Hifz'],
@@ -72,9 +83,10 @@ export const EDUCATION_TAXONOMIES: Record<EducationCategory, EducationTaxonomy> 
   },
   diploma: {
     id: 'diploma',
-    labelEn: 'Diploma',
-    labelBn: 'ডিপ্লোমা',
+    labelEn: 'Diploma in Engineering',
+    labelBn: 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং',
     subtitleEn: 'Polytechnic Engineering (Power, Computer, Electrical, Civil, Mechanical)',
+    subtitleBn: 'পলিটেকনিক ইঞ্জিনিয়ারিং (পাওয়ার, কম্পিউটার, ইলেকট্রিক্যাল, সিভিল, মেকানিক্যাল)',
     levels: ['Diploma in Engineering'],
     boards: ['Technical Education Board (BTEB)', 'Polytechnic Institute'],
     groups: [
@@ -153,6 +165,7 @@ export const EDUCATION_TAXONOMIES: Record<EducationCategory, EducationTaxonomy> 
     labelEn: 'Independent Learner',
     labelBn: 'স্বাধীন শিক্ষার্থী',
     subtitleEn: 'Job Prep, Skills & Self-Paced Learning',
+    subtitleBn: 'চাকরি প্রস্তুতি, দক্ষতা ও নিজস্ব গতিতে শিক্ষা',
     levels: ['Beginner', 'Intermediate', 'Job & Competitive Exam'],
     boards: ['Self-Directed', 'Job & BCS Prep'],
     groups: ['Software & IT', 'Languages (English / Arabic / Bengali)', 'General Knowledge'],
@@ -160,6 +173,170 @@ export const EDUCATION_TAXONOMIES: Record<EducationCategory, EducationTaxonomy> 
     defaultSubjects: ['Critical Thinking', 'English Communication', 'Software Engineering', 'General Knowledge'],
   },
 };
+
+export interface DiplomaDepartmentOption {
+  id: string;
+  labelEn: string;
+  labelBn: string;
+  shortCode: string;
+  focusEn: string;
+  focusBn: string;
+  keywords: string[];
+}
+
+export const DIPLOMA_DEPARTMENTS: DiplomaDepartmentOption[] = [
+  {
+    id: 'Power Technology',
+    labelEn: 'Power Technology',
+    labelBn: 'পাওয়ার টেকনোলজি',
+    shortCode: 'PWR',
+    focusEn: 'IC Engines, Thermodynamics, Power Plants, Hydraulics & Refrigeration',
+    focusBn: 'আইসি ইঞ্জিন, থার্মোডাইনামিক্স, পাওয়ার প্ল্যান্ট, হাইড্রোলিক্স ও রেফ্রিজারেশন',
+    keywords: ['power', 'thermal', 'thermodynamics', 'engine', 'boiler', 'hydraulic', 'refrigeration', 'automobile'],
+  },
+  {
+    id: 'Computer Technology',
+    labelEn: 'Computer Technology',
+    labelBn: 'কম্পিউটার টেকনোলজি',
+    shortCode: 'CMT',
+    focusEn: 'Programming, Data Structures, Digital Logic, Databases & Web Dev',
+    focusBn: 'প্রোগ্রামিং, ডেটা স্ট্রাকচার, ডিজিটাল লজিক, ডেটাবেজ ও ওয়েব ডেভেলপমেন্ট',
+    keywords: ['computer', 'programming', 'data structures', 'algorithm', 'digital', 'database', 'web', 'microprocessor', 'software'],
+  },
+  {
+    id: 'Electrical Technology',
+    labelEn: 'Electrical Technology',
+    labelBn: 'ইলেকট্রিক্যাল টেকনোলজি',
+    shortCode: 'ET',
+    focusEn: 'Circuits, Basic Electronics, Electrical Machines & Power Transmission',
+    focusBn: 'সার্কিট, বেসিক ইলেকট্রনিক্স, ইলেকট্রিক্যাল মেশিন ও পাওয়ার ট্রান্সমিশন',
+    keywords: ['electrical', 'electronics', 'circuit', 'ohm', 'kirchhoff', 'diode', 'machine', 'transmission', 'power generation'],
+  },
+  {
+    id: 'Civil Technology',
+    labelEn: 'Civil Technology',
+    labelBn: 'সিভিল টেকনোলজি',
+    shortCode: 'CT',
+    focusEn: 'Surveying, Structural Mechanics, Construction Materials & Hydraulics',
+    focusBn: 'সার্ভেয়িং, স্ট্রাকচারাল মেকানিক্স, নির্মাণ সামগ্রী ও হাইড্রোলিক্স',
+    keywords: ['civil', 'surveying', 'structural', 'construction', 'concrete', 'fluid', 'drawing', 'estimating'],
+  },
+  {
+    id: 'Mechanical Technology',
+    labelEn: 'Mechanical Technology',
+    labelBn: 'মেকানিক্যাল টেকনোলজি',
+    shortCode: 'MT',
+    focusEn: 'Thermodynamics, Workshop Practice, Machine Shop & Engineering Drawing',
+    focusBn: 'থার্মোডাইনামিক্স, ওয়ার্কশপ প্র্যাকটিস, মেশিন শপ ও ইঞ্জিনিয়ারিং ড্রয়িং',
+    keywords: ['mechanical', 'workshop', 'machine', 'lathe', 'thermodynamics', 'fluid', 'manufacturing', 'drawing'],
+  },
+];
+
+const BN_EDUCATION_TERM_MAP: Record<string, string> = {
+  'Class 6': '৬ষ্ঠ শ্রেণি',
+  'Class 7': '৭ম শ্রেণি',
+  'Class 8': '৮ম শ্রেণি',
+  'Class 9': '৯ম শ্রেণি',
+  'Class 10 / SSC': '১০ম শ্রেণি / এসএসসি',
+  'HSC 1st Year (Class 11)': 'একাদশ শ্রেণি (এইচএসসি ১ম বর্ষ)',
+  'HSC 2nd Year (Class 12)': 'দ্বাদশ শ্রেণি (এইচএসসি ২য় বর্ষ)',
+  'Diploma in Engineering': 'ডিপ্লোমা ইন ইঞ্জিনিয়ারিং',
+  'National Curriculum (NCTB)': 'জাতীয় শিক্ষাক্রম (এনসিটিবি)',
+  'English Version / O-Level': 'ইংলিশ ভার্সন',
+  'National Higher Secondary Board': 'মাধ্যমিক ও উচ্চমাধ্যমিক শিক্ষা বোর্ড',
+  'Cambridge / Edexcel': 'ইংলিশ মিডিয়াম',
+  'Technical Education Board (BTEB)': 'বাংলাদেশ কারিগরি শিক্ষা বোর্ড (বাকাশিবো)',
+  'Polytechnic Institute': 'পলিটেকনিক ইনস্টিটিউট',
+  'General': 'সাধারণ',
+  'Science': 'বিজ্ঞান',
+  'Business Studies': 'ব্যবসায় শিক্ষা',
+  'Humanities': 'মানবিক',
+  'Power Technology': 'পাওয়ার টেকনোলজি',
+  'Computer Technology': 'কম্পিউটার টেকনোলজি',
+  'Electrical Technology': 'ইলেকট্রিক্যাল টেকনোলজি',
+  'Civil Technology': 'সিভিল টেকনোলজি',
+  'Mechanical Technology': 'মেকানিক্যাল টেকনোলজি',
+  'Term 1': '১ম সাময়িক',
+  'Term 2': '২য় সাময়িক',
+  'Annual / Board Exam': 'বার্ষিক / বোর্ড পরীক্ষা',
+  '1st Year': '১ম বর্ষ',
+  '2nd Year': '২য় বর্ষ',
+  'Board Exam': 'বোর্ড পরীক্ষা',
+  '1st Semester': '১ম সেমিস্টার',
+  '2nd Semester': '২য় সেমিস্টার',
+  '3rd Semester': '৩য় সেমিস্টার',
+  '4th Semester': '৪র্থ সেমিস্টার',
+  '5th Semester': '৫ম সেমিস্টার',
+  '6th Semester': '৬ষ্ঠ সেমিস্টার',
+  '7th Semester': '৭ম সেমিস্টার',
+  '8th Semester': '৮ম সেমিস্টার',
+  'Mathematics': 'গণিত',
+  'Higher Mathematics': 'উচ্চতর গণিত',
+  'General Science': 'সাধারণ বিজ্ঞান',
+  'Physics': 'পদার্থবিজ্ঞান',
+  'Chemistry': 'রসায়ন',
+  'Biology': 'জীববিজ্ঞান',
+  'English': 'ইংরেজি',
+  'Bengali': 'বাংলা',
+  'ICT': 'তথ্য ও যোগাযোগ প্রযুক্তি',
+  'Power Engineering Fundamentals': 'পাওয়ার ইঞ্জিনিয়ারিং ফান্ডামেন্টালস',
+  'Thermodynamics & Heat Engines': 'থার্মোডাইনামিক্স ও হিট ইঞ্জিন',
+  'Automobile & IC Engines': 'অটোমোবাইল ও আইসি ইঞ্জিন',
+  'Power Plant Engineering': 'পাওয়ার প্ল্যান্ট ইঞ্জিনিয়ারিং',
+  'Fluid Mechanics & Hydraulics': 'ফ্লুইড মেকানিক্স ও হাইড্রোলিক্স',
+  'Refrigeration & Air Conditioning': 'রেফ্রিজারেশন ও এয়ার কন্ডিশনিং',
+  'Electrical Machines': 'ইলেকট্রিক্যাল মেশিনস',
+  'Engineering Drawing': 'ইঞ্জিনিয়ারিং ড্রয়িং',
+  'Applied Mathematics': 'অ্যাপ্লায়েড ম্যাথমেটিক্স',
+  'Programming Fundamentals': 'প্রোগ্রামিং ফান্ডামেন্টালস',
+  'Data Structures & Algorithms': 'ডেটা স্ট্রাকচার ও অ্যালগরিদম',
+  'Digital Logic': 'ডিজিটাল লজিক',
+  'Database Management': 'ডেটাবেজ ম্যানেজমেন্ট',
+  'Web Development': 'ওয়েব ডেভেলপমেন্ট',
+  'Electrical Circuits': 'ইলেকট্রিক্যাল সার্কিট',
+  'Basic Electronics': 'বেসিক ইলেকট্রনিক্স',
+  'Power Generation & Transmission': 'পাওয়ার জেনারেশন ও ট্রান্সমিশন',
+  'Surveying': 'সার্ভেয়িং',
+  'Structural Mechanics': 'স্ট্রাকচারাল মেকানিক্স',
+  'Construction Materials': 'নির্মাণ সামগ্রী',
+  'Fluid Mechanics': 'ফ্লুইড মেকানিক্স',
+  'Thermodynamics': 'থার্মোডাইনামিক্স',
+  'Workshop Practice': 'ওয়ার্কশপ প্র্যাকটিস',
+  'Machine Shop Practice': 'মেশিন শপ প্র্যাকটিস',
+  'Curious Seeker': 'আগ্রহী শিক্ষার্থী',
+  'Focused Scholar': 'মনোযোগী শিক্ষার্থী',
+  'Knowledge Builder': 'জ্ঞান নির্মাতা',
+  'Concept Explorer': 'ধারণা অন্বেষক',
+  'Polymath Apprentice': 'মেধাবী শিক্ষার্থী',
+  'Master Thinker': 'দক্ষ চিন্তাবিদ',
+  'Universal Luminary': 'সেরা শিক্ষার্থী',
+  'Amina Hasan': 'আমিনা হাসান',
+  'Amina': 'আমিনা',
+  'Critical Thinking': 'যুক্তিশীল চিন্তাভাবনা',
+  'Exam Prep': 'পরীক্ষার প্রস্তুতি',
+  'Study Skills': 'পড়াশোনার কৌশল',
+  'Quick Notes': 'কুইক নোটস',
+  'Kinematics Equations & Motion Graphs': 'গতিবিদ্যার সমীকরণ ও গতির লেখচিত্র',
+  'Active Recall & Spaced Repetition Strategy': 'সক্রিয় পুনরাবৃত্তি ও স্মৃতিশক্তি বৃদ্ধির কৌশল',
+  'Solve 5 Kinematics Graph Problems': 'গতিবিদ্যার ৫টি গ্রাফ সমস্যা সমাধান',
+  'Submit Calculus Assignment Draft': 'ক্যালকুলাস অ্যাসাইনমেন্টের খসড়া জমা দেওয়া',
+  'Prepare Lab Viva Formula Sheet': 'ল্যাব ভাইভার সূত্রের শিট তৈরি করা',
+  'Review Due Flashcards (10 min)': 'বাকি থাকা ফ্ল্যাশকার্ড রিভিশন (১০ মিনিট)',
+  'Foundations of Classical Mechanics & Motion': 'চিরায়ত বলবিদ্যা ও গতির মূল ভিত্তি',
+  'Clear conceptual guide to kinematics, Newton’s Laws, work-energy theorem, and rotational motion with worked bilingual examples.': 'গতিবিদ্যা, নিউটনের গতির সূত্র, কাজ-শক্তি উপপাদ্য এবং ঘূর্ণন গতির সহজ ব্যাখ্যা ও উদাহরণসহ গাইড।',
+  'Differential & Integral Calculus Visual Handbook': 'অন্তরীকরণ ও সমাকলন ক্যালকুলাস গাইড',
+  'Intuitive visual handbook covering limits, derivatives, chain rule, integration techniques, and real engineering applications.': 'লিমিট, অন্তরীকরণ, চেইন রুল এবং সমাকলন কৌশলের সহজ ও বাস্তব উদাহরণভিত্তিক গাইড।',
+  'Applied Electronics & Circuit Analysis Lab Guide': 'অ্যাপ্লায়েড ইলেকট্রনিক্স ও সার্কিট ল্যাব গাইড',
+  'Hands-on guide to Ohm’s Law, Kirchhoff’s Laws, diodes, BJT transistors, op-amps, and breadboard safety.': 'ওহমের সূত্র, কার্শফের সূত্র, ডায়োড, ট্রানজিস্টর ও ব্রেডবোর্ড সার্কিট অনুশীলন গাইড।',
+  'Power Technology & Thermal Engineering Guide': 'পাওয়ার টেকনোলজি ও থার্মাল ইঞ্জিনিয়ারিং গাইড',
+  'Essential guide for Diploma Power Department covering IC engines, four-stroke cycles, steam boilers, power plants, hydraulics, and refrigeration.': 'ডিপ্লোমা পাওয়ার ডিপার্টমেন্টের আইসি ইঞ্জিন, ফোর-স্ট্রোক সাইকেল, স্টিম বয়লার, পাওয়ার প্ল্যান্ট, হাইড্রোলিক্স ও রেফ্রিজারেশন গাইড।',
+};
+
+export function localizeEducationTerm(term: string | undefined | null, lang: 'en' | 'bn'): string {
+  if (!term) return '';
+  if (lang === 'en') return term;
+  return BN_EDUCATION_TERM_MAP[term] ?? term;
+}
 
 export function getSuggestedSubjectsForStream(
   category: EducationCategory,
@@ -170,6 +347,184 @@ export function getSuggestedSubjectsForStream(
     return tax.departmentSubjects[groupOrDepartment];
   }
   return tax.defaultSubjects;
+}
+
+/**
+ * Returns the active Diploma Department for a Diploma student (preferring the explicit
+ * `department` field and falling back cleanly to `groupOrDepartment`), or null for non-Diploma profiles.
+ */
+export function resolveDiplomaDepartment(
+  profile?: {
+    educationCategory?: EducationCategory;
+    department?: string;
+    groupOrDepartment?: string;
+  } | null
+): string | null {
+  if (!profile || profile.educationCategory !== 'diploma') return null;
+  const candidate = (profile.department || profile.groupOrDepartment || '').trim();
+  if (candidate && EDUCATION_TAXONOMIES.diploma.groups.includes(candidate)) {
+    return candidate;
+  }
+  return candidate || EDUCATION_TAXONOMIES.diploma.groups[0];
+}
+
+/**
+ * Computes the complete subject list relevant to the student's active curriculum
+ * (combining their enrolled subjects with suggested stream/department subjects).
+ */
+export function getCurriculumSubjects(
+  profile?: {
+    educationCategory?: EducationCategory;
+    department?: string;
+    groupOrDepartment?: string;
+    subjects?: string[];
+  } | null
+): string[] {
+  if (!profile?.educationCategory) return [];
+  const activeDept =
+    profile.educationCategory === 'diploma'
+      ? resolveDiplomaDepartment(profile) ?? undefined
+      : profile.groupOrDepartment;
+  const suggested = getSuggestedSubjectsForStream(profile.educationCategory, activeDept);
+  const enrolled = Array.isArray(profile.subjects) ? profile.subjects : [];
+  return Array.from(
+    new Set(
+      [...suggested, ...enrolled]
+        .map((s) => s.trim())
+        .filter(Boolean)
+    )
+  );
+}
+
+export interface CurriculumFilterResult {
+  isDiploma: boolean;
+  department: string | null;
+  curriculumLabel: string;
+  subjects: string[];
+  libraryResources: LibraryResource[];
+  notes: SmartNote[];
+  flashcards: Flashcard[];
+  tasks: StudyTask[];
+}
+
+function textMatchesAnyToken(text: string, tokens: string[]): boolean {
+  const lower = text.toLowerCase();
+  return tokens.some((tok) => tok.length >= 2 && lower.includes(tok));
+}
+
+/**
+ * Filters Dashboard content (library guides, notes, flashcards, planner tasks)
+ * specifically for the learner's Diploma Department or active education curriculum.
+ */
+export function filterCurriculumContent(params: {
+  profile: {
+    educationCategory: EducationCategory;
+    department?: string;
+    groupOrDepartment?: string;
+    subjects?: string[];
+  } | null;
+  libraryResources: LibraryResource[];
+  notes: SmartNote[];
+  flashcards: Flashcard[];
+  tasks: StudyTask[];
+}): CurriculumFilterResult {
+  const { profile, libraryResources, notes, flashcards, tasks } = params;
+  if (!profile) {
+    return {
+      isDiploma: false,
+      department: null,
+      curriculumLabel: 'Universal Curriculum',
+      subjects: [],
+      libraryResources,
+      notes,
+      flashcards,
+      tasks,
+    };
+  }
+
+  const isDiploma = profile.educationCategory === 'diploma';
+  const department = resolveDiplomaDepartment(profile);
+  const tax = EDUCATION_TAXONOMIES[profile.educationCategory];
+  const subjects = getCurriculumSubjects(profile);
+  const subjectLowers = subjects.map((s) => s.toLowerCase());
+
+  const deptMeta = department
+    ? DIPLOMA_DEPARTMENTS.find((d) => d.id.toLowerCase() === department.toLowerCase())
+    : undefined;
+  const deptKeywords = deptMeta
+    ? [deptMeta.id.toLowerCase(), ...deptMeta.keywords]
+    : department
+      ? [department.toLowerCase()]
+      : [];
+
+  const allSubjectTokens = Array.from(new Set([...subjectLowers, ...deptKeywords]));
+
+  const scoreResource = (res: LibraryResource): number => {
+    const haystack = `${res.title} ${res.subject} ${res.level} ${res.description}`.toLowerCase();
+    let score = 0;
+
+    if (isDiploma && department) {
+      if (haystack.includes(department.toLowerCase())) score += 100;
+      if (deptMeta && textMatchesAnyToken(haystack, deptMeta.keywords)) score += 60;
+      if (subjectLowers.some((s) => res.subject.toLowerCase() === s || haystack.includes(s))) {
+        score += 45;
+      }
+      if (res.educationCategory === 'diploma') score += 30;
+    } else {
+      if (res.educationCategory === profile.educationCategory) score += 60;
+      if (subjectLowers.some((s) => res.subject.toLowerCase() === s || haystack.includes(s))) {
+        score += 45;
+      }
+      if (
+        profile.groupOrDepartment &&
+        haystack.includes(profile.groupOrDepartment.toLowerCase())
+      ) {
+        score += 35;
+      }
+    }
+
+    return score;
+  };
+
+  const matchedResources = libraryResources
+    .map((res) => ({ res, score: scoreResource(res) }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((entry) => entry.res);
+
+  const matchesItemSubject = (itemSubject: string, extraText = ''): boolean => {
+    const subjLower = itemSubject.trim().toLowerCase();
+    const combined = `${subjLower} ${extraText.toLowerCase()}`;
+    if (subjectLowers.some((s) => subjLower === s || subjLower.includes(s) || s.includes(subjLower))) {
+      return true;
+    }
+    if (isDiploma && deptKeywords.length > 0 && textMatchesAnyToken(combined, deptKeywords)) {
+      return true;
+    }
+    return false;
+  };
+
+  const matchedNotes = notes.filter((n) => matchesItemSubject(n.subject, `${n.title} ${n.folder}`));
+  const matchedFlashcards = flashcards.filter((c) =>
+    matchesItemSubject(c.subject, `${c.deck} ${c.front}`)
+  );
+  const matchedTasks = tasks.filter((t) => matchesItemSubject(t.subject, t.title));
+
+  // Keep a small token reference so subject matching stays deterministic
+  void allSubjectTokens;
+
+  return {
+    isDiploma,
+    department,
+    curriculumLabel: isDiploma && department
+      ? `Diploma · ${department}`
+      : `${tax.labelEn}${profile.groupOrDepartment ? ` · ${profile.groupOrDepartment}` : ''}`,
+    subjects,
+    libraryResources: matchedResources,
+    notes: matchedNotes,
+    flashcards: matchedFlashcards,
+    tasks: matchedTasks,
+  };
 }
 
 // Synchronized validation constants with firebase-blueprint.json

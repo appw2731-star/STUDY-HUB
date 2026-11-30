@@ -16,6 +16,7 @@
         "level": { "type": "string", "maxLength": 100 },
         "board": { "type": "string", "maxLength": 120 },
         "groupOrDepartment": { "type": "string", "maxLength": 120 },
+        "department": { "type": "string", "maxLength": 120, "description": "Dedicated engineering department field for Diploma students." },
         "semesterOrYear": { "type": "string", "maxLength": 80 },
         "subjects": { "type": "array", "description": "Up to 20 selected subjects." },
         "onboardingCompleted": { "type": "boolean" },

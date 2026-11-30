@@ -63,7 +63,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'uid', 'displayName', 'email', 'photoURL', 'educationCategory',
-          'level', 'board', 'groupOrDepartment', 'semesterOrYear', 'subjects',
+          'level', 'board', 'groupOrDepartment', 'department', 'semesterOrYear', 'subjects',
           'onboardingCompleted', 'language', 'theme', 'xp', 'streakDays',
           'dailyGoalMinutes', 'todayMinutes', 'badges', 'bookmarkedResources',
           'recentResources', 'notificationsEnabled', 'privacyPublicProfile',
@@ -78,6 +78,7 @@ service cloud.firestore {
         && (!('level' in data) || isBoundedString(data.level, 0, 100))
         && (!('board' in data) || isBoundedString(data.board, 0, 120))
         && (!('groupOrDepartment' in data) || isBoundedString(data.groupOrDepartment, 0, 120))
+        && (!('department' in data) || isBoundedString(data.department, 0, 120))
         && (!('semesterOrYear' in data) || isBoundedString(data.semesterOrYear, 0, 80))
         && (!('subjects' in data) || isBoundedStringList(data.subjects, 20))
         && data.onboardingCompleted is bool
@@ -278,7 +279,7 @@ service cloud.firestore {
           isAdmin() ||
           (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
             'displayName', 'photoURL', 'educationCategory', 'level', 'board',
-            'groupOrDepartment', 'semesterOrYear', 'subjects', 'onboardingCompleted',
+            'groupOrDepartment', 'department', 'semesterOrYear', 'subjects', 'onboardingCompleted',
             'language', 'theme', 'xp', 'streakDays', 'dailyGoalMinutes', 'todayMinutes',
             'badges', 'bookmarkedResources', 'recentResources', 'notificationsEnabled',
             'privacyPublicProfile', 'aiDetailLevel', 'reducedMotion', 'fontScale', 'updatedAt'

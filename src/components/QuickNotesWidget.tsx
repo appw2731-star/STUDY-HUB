@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -8,8 +8,9 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useStudyHub } from '../context/StudyHubContext';
-import { buildQuickNoteDraft } from '../utils/studyEngine';
-import type { NoteColor } from '../types/study';
+import { buildQuickNoteDraft, localizeEducationTerm } from '../utils/studyEngine';
+import { localizeDigits } from '../utils/clockAlarmEngine';
+import type { NoteColor, SmartNote } from '../types/study';
 
 const COLOR_OPTIONS: Array<{ id: NoteColor; label: string; dotClass: string; barClass: string }> = [
   { id: 'blue', label: 'Ocean Blue', dotClass: 'bg-blue-500', barClass: 'bg-blue-500' },
@@ -31,26 +32,44 @@ const BAR_CLASS_BY_COLOR: Record<NoteColor, string> = {
 
 export interface QuickNotesWidgetProps {
   className?: string;
+  filteredNotes?: SmartNote[];
+  curriculumFilterActive?: boolean;
+  curriculumLabel?: string;
+  preferredSubject?: string;
 }
 
 /**
  * QuickNotesWidget lets students capture brief thoughts, formulas, or study reminders
  * right from the Dashboard and persists them directly to Firestore & IndexedDB via saveNote.
  */
-export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({ className = '' }) => {
+export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({
+  className = '',
+  filteredNotes,
+  curriculumFilterActive = false,
+  curriculumLabel,
+  preferredSubject,
+}) => {
   const { profile, notes, saveNote, deleteNote, setActiveSection } = useStudyHub();
 
   const lang = profile?.language ?? 'en';
   const subjectOptions = profile?.subjects?.length
-    ? Array.from(new Set([...profile.subjects, 'General']))
-    : ['General', 'Mathematics', 'Physics', 'English'];
+    ? Array.from(new Set([...(preferredSubject ? [preferredSubject] : []), ...profile.subjects, 'General']))
+    : Array.from(new Set([...(preferredSubject ? [preferredSubject] : []), 'General', 'Mathematics', 'Physics', 'English']));
 
   const [text, setText] = useState('');
-  const [subject, setSubject] = useState(subjectOptions[0] ?? 'General');
+  const [subject, setSubject] = useState(preferredSubject || subjectOptions[0] || 'General');
   const [color, setColor] = useState<NoteColor>('blue');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
+
+  useEffect(() => {
+    if (preferredSubject) {
+      setSubject(preferredSubject);
+    }
+  }, [preferredSubject]);
+
+  const visibleNotes = curriculumFilterActive && filteredNotes ? filteredNotes : notes;
 
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -102,9 +121,13 @@ export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({ className = 
               {lang === 'bn' ? 'কুইক নোটস' : 'Quick Notes'}
             </h2>
             <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {lang === 'bn'
-                ? 'ড্যাশবোর্ড থেকেই দ্রুত নোট বা রিমাইন্ডার সংরক্ষণ করুন'
-                : 'Capture brief thoughts or study reminders right here'}
+              {curriculumFilterActive && curriculumLabel
+                ? lang === 'bn'
+                  ? `ফিল্টারকৃত: ${curriculumLabel}`
+                  : `Filtered to ${curriculumLabel}`
+                : lang === 'bn'
+                  ? 'ড্যাশবোর্ড থেকেই দ্রুত নোট বা রিমাইন্ডার সংরক্ষণ করুন'
+                  : 'Capture brief thoughts or study reminders right here'}
             </p>
           </div>
         </div>
@@ -114,7 +137,9 @@ export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({ className = 
           onClick={() => setActiveSection('notes')}
           className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
         >
-          {lang === 'bn' ? `সব নোট (${notes.length})` : `All Notes (${notes.length})`}
+          {lang === 'bn'
+            ? `সব নোট (${localizeDigits(visibleNotes.length, 'bn')})`
+            : `Notes (${visibleNotes.length})`}
         </button>
       </div>
 
@@ -134,7 +159,7 @@ export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({ className = 
           onKeyDown={handleKeyDown}
           placeholder={
             lang === 'bn'
-              ? 'দ্রুত কোনো সূত্র, ধারণা বা স্টাডি রিমাইন্ডার লিখুন... (Ctrl+Enter দিয়ে সেভ)'
+              ? 'দ্রুত কোনো সূত্র, ধারণা বা স্টাডি রিমাইন্ডার লিখুন…'
               : 'Jot down a formula, concept, or study reminder… (Ctrl+Enter to save)'
           }
           className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/80 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 resize-none transition"
@@ -159,7 +184,7 @@ export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({ className = 
             >
               {subjectOptions.map((subj) => (
                 <option key={subj} value={subj}>
-                  {subj}
+                  {localizeEducationTerm(subj, lang)}
                 </option>
               ))}
             </select>
@@ -190,7 +215,7 @@ export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({ className = 
             {justSaved && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                {lang === 'bn' ? 'সেভ হয়েছে (+১৫ XP)' : 'Saved (+15 XP)'}
+                {lang === 'bn' ? 'সেভ হয়েছে (+১৫ পয়েন্ট)' : 'Saved (+15 XP)'}
               </span>
             )}
             <button
@@ -211,7 +236,7 @@ export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({ className = 
 
       {/* Recent & Quick Notes Preview */}
       <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
-        {notes.slice(0, 3).map((note) => {
+        {visibleNotes.slice(0, 3).map((note) => {
           const barClass = BAR_CLASS_BY_COLOR[note.color] ?? 'bg-blue-500';
           return (
             <div
@@ -230,10 +255,10 @@ export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({ className = 
                 />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
-                    {note.title}
+                    {localizeEducationTerm(note.title, lang)}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                    {note.subject} · {note.folder}
+                    {localizeEducationTerm(note.subject, lang)} · {localizeEducationTerm(note.folder, lang)}
                   </p>
                 </div>
               </button>
@@ -260,11 +285,15 @@ export const QuickNotesWidget: React.FC<QuickNotesWidgetProps> = ({ className = 
           );
         })}
 
-        {notes.length === 0 && (
+        {visibleNotes.length === 0 && (
           <p className="text-xs text-slate-500 dark:text-slate-400 py-2">
-            {lang === 'bn'
-              ? 'এখনো কোনো নোট নেই। উপরে আপনার প্রথম কুইক নোট লিখুন!'
-              : 'No notes yet. Jot down your first quick thought above!'}
+            {curriculumFilterActive && curriculumLabel
+              ? lang === 'bn'
+                ? `${curriculumLabel} কারিকুলামের জন্য এখনো কোনো নোট নেই। উপরে নতুন নোট লিখুন!`
+                : `No notes for ${curriculumLabel} yet. Jot down your first curriculum note above!`
+              : lang === 'bn'
+                ? 'এখনো কোনো নোট নেই। উপরে আপনার প্রথম কুইক নোট লিখুন!'
+                : 'No notes yet. Jot down your first quick thought above!'}
           </p>
         )}
       </div>

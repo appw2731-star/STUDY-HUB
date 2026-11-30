@@ -13,6 +13,7 @@ export type DayOfWeek = 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat' | 'Sun';
 
 export type NavSection =
   | 'dashboard'
+  | 'govt-services'
   | 'ai-teacher'
   | 'notes'
   | 'flashcards'
@@ -36,6 +37,7 @@ export interface UserProfile {
   level: string;
   board: string;
   groupOrDepartment: string;
+  department?: string;
   semesterOrYear: string;
   subjects: string[];
   onboardingCompleted: boolean;

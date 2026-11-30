@@ -4,7 +4,6 @@
  */
 
 import React from 'react';
-import { BookOpen } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { StudyHubProvider, useStudyHub } from './context/StudyHubContext';
 import { ServiceWorkerUpdateProvider } from './context/ServiceWorkerUpdateContext';
@@ -12,11 +11,13 @@ import { PWAInstallProvider } from './context/PWAInstallContext';
 import { LightingThemeProvider } from './context/LightingThemeContext';
 import { FocusTimerProvider } from './context/FocusTimerContext';
 import { ServiceWorkerUpdatePrompt } from './components/ServiceWorkerUpdatePrompt';
+import { StudyHubLogo } from './components/StudyHubLogo';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthScreen } from './components/AuthScreen';
 import { OnboardingWizard } from './components/OnboardingWizard';
 import { AppShell } from './components/AppShell';
 import { DashboardView } from './components/DashboardView';
+import { GovtServicesView } from './components/GovtServicesView';
 import { AITeacherView } from './components/AITeacherView';
 import { SmartNotesView } from './components/SmartNotesView';
 import { FlashcardsRevisionView } from './components/FlashcardsRevisionView';
@@ -46,12 +47,10 @@ const StudyHubAppContent: React.FC = () => {
   if (!authReady && !isOfflineGuest) {
     return (
       <div className="min-h-screen w-full flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-6">
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-sky-500 text-white flex items-center justify-center shadow-lg mb-4 animate-pulse">
-          <BookOpen className="w-7 h-7" aria-hidden="true" />
-        </div>
-        <h1 className="font-display text-xl font-bold tracking-tight">STUDY HUB</h1>
+        <StudyHubLogo size="xl" className="mb-4 animate-pulse" />
+        <h1 className="font-display text-xl font-bold tracking-tight">স্টাডি হাব</h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Preparing your universal learning world…
+          আপনার পড়াশোনার জগৎ প্রস্তুত হচ্ছে…
         </p>
       </div>
     );
@@ -74,6 +73,8 @@ const StudyHubAppContent: React.FC = () => {
     switch (activeSection) {
       case 'dashboard':
         return <DashboardView />;
+      case 'govt-services':
+        return <GovtServicesView />;
       case 'ai-teacher':
         return <AITeacherView />;
       case 'notes':

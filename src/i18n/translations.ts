@@ -40,7 +40,7 @@ export const TRANSLATIONS: Record<
   }
 > = {
   en: {
-    tagline: 'Learn Anything. Grow Everywhere.',
+    tagline: 'Smart Study App for Class 6–12 & Diploma Students',
     welcomeBack: 'Welcome Back',
     createAccount: 'Create Your Study Account',
     signIn: 'Sign In',
@@ -48,9 +48,10 @@ export const TRANSLATIONS: Record<
     googleSignIn: 'Continue with Google',
     forgotPassword: 'Forgot password?',
     rememberMe: 'Remember me',
-    continueGuest: 'Preview Workspace Offline',
+    continueGuest: 'Use Offline Workspace',
     nav: {
       dashboard: 'Home',
+      'govt-services': 'Govt Services',
       'ai-teacher': 'AI Teacher',
       notes: 'Smart Notes',
       flashcards: 'Flashcards',
@@ -67,14 +68,14 @@ export const TRANSLATIONS: Record<
     },
     dashboard: {
       greeting: 'Ready to learn',
-      todayGoals: "Today's Learning Goals",
+      todayGoals: "Today's Study Goal",
       continueLearning: 'Continue Learning',
       aiShortcut: 'Ask AI Teacher',
       recentNotes: 'Recent Notes',
       upcomingExams: 'Upcoming Study & Exams',
       studyProgress: 'Study Progress',
-      dailyChallenge: 'Daily Learning Challenge',
-      quickLaunch: 'Learning Workspace',
+      dailyChallenge: 'Daily Study Challenge',
+      quickLaunch: 'Quick Study Tools',
     },
     common: {
       save: 'Save',
@@ -91,7 +92,7 @@ export const TRANSLATIONS: Record<
     },
   },
   bn: {
-    tagline: 'যেকোনো কিছু শিখুন। সর্বত্র এগিয়ে যান।',
+    tagline: '৬ষ্ঠ–১২শ শ্রেণি ও ডিপ্লোমা শিক্ষার্থীদের স্মার্ট পড়াশোনার অ্যাপ',
     welcomeBack: 'আবার স্বাগতম',
     createAccount: 'নতুন অ্যাকাউন্ট তৈরি করুন',
     signIn: 'লগইন করুন',
@@ -99,9 +100,10 @@ export const TRANSLATIONS: Record<
     googleSignIn: 'গুগল দিয়ে চালিয়ে যান',
     forgotPassword: 'পাসওয়ার্ড ভুলে গেছেন?',
     rememberMe: 'আমাকে মনে রাখুন',
-    continueGuest: 'অফলাইনে ওয়ার্কস্পেস দেখুন',
+    continueGuest: 'অফলাইনে ব্যবহার করুন',
     nav: {
       dashboard: 'হোম ড্যাশবোর্ড',
+      'govt-services': 'সরকারি সেবা',
       'ai-teacher': 'এআই শিক্ষক',
       notes: 'স্মার্ট নোটস',
       flashcards: 'ফ্ল্যাশকার্ড',
@@ -118,14 +120,14 @@ export const TRANSLATIONS: Record<
     },
     dashboard: {
       greeting: 'শেখার জন্য প্রস্তুত',
-      todayGoals: 'আজকের শেখার লক্ষ্য',
+      todayGoals: 'আজকের পড়াশোনার লক্ষ্য',
       continueLearning: 'পড়াশোনা চালিয়ে যান',
       aiShortcut: 'এআই শিক্ষককে প্রশ্ন করুন',
       recentNotes: 'সাম্প্রতিক নোটস',
       upcomingExams: 'আসন্ন পরীক্ষা ও রুটিন',
       studyProgress: 'অগ্রগতির সারাংশ',
       dailyChallenge: 'দৈনিক চ্যালেঞ্জ',
-      quickLaunch: 'শিক্ষা টুলস',
+      quickLaunch: 'প্রয়োজনীয় শিক্ষা টুলস',
     },
     common: {
       save: 'সংরক্ষণ করুন',

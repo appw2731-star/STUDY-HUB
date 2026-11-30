@@ -20,10 +20,20 @@ import {
   Trash2,
   Upload,
   User as UserIcon,
+  Wrench,
 } from 'lucide-react';
 import { useStudyHub } from '../context/StudyHubContext';
 import { useServiceWorkerUpdate } from '../context/ServiceWorkerUpdateContext';
-import { EDUCATION_TAXONOMIES } from '../utils/studyEngine';
+import {
+  ACTIVE_STUDENT_CATEGORIES,
+  DIPLOMA_DEPARTMENTS,
+  EDUCATION_TAXONOMIES,
+  getSuggestedSubjectsForStream,
+  localizeEducationTerm,
+  resolveDiplomaDepartment,
+} from '../utils/studyEngine';
+import { localizeDigits } from '../utils/clockAlarmEngine';
+import type { EducationCategory } from '../types/study';
 import { formatBytes, validateBackupPayload } from '../utils/lightingThemes';
 import { PWAInstallButton } from './PWAControls';
 import { LightingThemeBar } from './LightingThemeBar';
@@ -53,11 +63,23 @@ export const ProfileSettingsView: React.FC = () => {
     applyUpdate,
   } = useServiceWorkerUpdate();
 
-  const lang = profile?.language ?? 'en';
-  const taxonomy = EDUCATION_TAXONOMIES[profile?.educationCategory ?? 'university'];
+  const lang = profile?.language ?? 'bn';
+  const rawCategory = profile?.educationCategory ?? 'diploma';
+  const safeInitialCategory: EducationCategory = ACTIVE_STUDENT_CATEGORIES.includes(rawCategory)
+    ? rawCategory
+    : 'diploma';
+  const taxonomy = EDUCATION_TAXONOMIES[rawCategory];
 
   const [editingName, setEditingName] = useState(false);
   const [nameInput, setNameInput] = useState(profile?.displayName ?? '');
+  const [selectedCategory, setSelectedCategory] = useState<EducationCategory>(safeInitialCategory);
+  const [selectedDepartment, setSelectedDepartment] = useState<string>(
+    resolveDiplomaDepartment(profile) ?? EDUCATION_TAXONOMIES.diploma.groups[0]
+  );
+  const [selectedSemester, setSelectedSemester] = useState<string>(
+    profile?.semesterOrYear ?? EDUCATION_TAXONOMIES[safeInitialCategory].semesters[0]
+  );
+  const [syncDepartmentSubjects, setSyncDepartmentSubjects] = useState(true);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [storageInfo, setStorageInfo] = useState<{
@@ -66,6 +88,18 @@ export const ProfileSettingsView: React.FC = () => {
     persisted: boolean;
   } | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!profile) return;
+    setSelectedCategory(profile.educationCategory);
+    const resolvedDept = resolveDiplomaDepartment(profile);
+    if (resolvedDept) {
+      setSelectedDepartment(resolvedDept);
+    }
+    if (profile.semesterOrYear) {
+      setSelectedSemester(profile.semesterOrYear);
+    }
+  }, [profile?.educationCategory, profile?.department, profile?.groupOrDepartment, profile?.semesterOrYear]);
 
   const refreshStorageStats = async () => {
     try {
@@ -187,6 +221,62 @@ export const ProfileSettingsView: React.FC = () => {
     }
   };
 
+  const handleSaveEducationProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusyAction('education');
+    try {
+      const nextTax = EDUCATION_TAXONOMIES[selectedCategory];
+      const isDiploma = selectedCategory === 'diploma';
+      const nextGroup = isDiploma
+        ? selectedDepartment
+        : profile?.educationCategory === selectedCategory &&
+            profile.groupOrDepartment &&
+            nextTax.groups.includes(profile.groupOrDepartment)
+          ? profile.groupOrDepartment
+          : nextTax.groups[0];
+      const nextLevel =
+        profile?.educationCategory === selectedCategory &&
+        profile.level &&
+        nextTax.levels.includes(profile.level)
+          ? profile.level
+          : nextTax.levels[0];
+      const nextBoard =
+        profile?.educationCategory === selectedCategory &&
+        profile.board &&
+        nextTax.boards.includes(profile.board)
+          ? profile.board
+          : nextTax.boards[0];
+      const nextSemester = nextTax.semesters.includes(selectedSemester)
+        ? selectedSemester
+        : nextTax.semesters[0];
+
+      const suggestedSubjects = getSuggestedSubjectsForStream(selectedCategory, nextGroup);
+      await updateUserProfile({
+        educationCategory: selectedCategory,
+        level: nextLevel,
+        board: nextBoard,
+        groupOrDepartment: nextGroup,
+        department: isDiploma ? selectedDepartment : '',
+        semesterOrYear: nextSemester,
+        ...(syncDepartmentSubjects ? { subjects: suggestedSubjects.slice(0, 6) } : {}),
+      });
+      showToast(
+        'success',
+        isDiploma
+          ? lang === 'bn'
+            ? `ডিপ্লোমা ডিপার্টমেন্ট (${selectedDepartment}) সফলভাবে সেভ হয়েছে।`
+            : `Diploma Department updated to ${selectedDepartment}.`
+          : lang === 'bn'
+            ? 'শিক্ষা প্রোফাইল সফলভাবে আপডেট হয়েছে।'
+            : 'Education profile updated.'
+      );
+    } catch {
+      showToast('error', 'Could not save education profile.');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handlePasswordReset = async () => {
     const email = firebaseUser?.email || profile?.email;
     if (!email || isOfflineGuest) {
@@ -269,7 +359,7 @@ export const ProfileSettingsView: React.FC = () => {
                     disabled={busyAction === 'name'}
                     className="px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 transition cursor-pointer whitespace-nowrap"
                   >
-                    Save
+                    {lang === 'bn' ? 'সংরক্ষণ' : 'Save'}
                   </button>
                   <button
                     type="button"
@@ -279,13 +369,13 @@ export const ProfileSettingsView: React.FC = () => {
                     }}
                     className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
                   >
-                    Cancel
+                    {lang === 'bn' ? 'বাতিল' : 'Cancel'}
                   </button>
                 </form>
               ) : (
                 <div className="flex items-center gap-3 flex-wrap">
                   <h1 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white truncate">
-                    {profile?.displayName ?? 'Learner'}
+                    {profile?.displayName ?? (lang === 'bn' ? 'শিক্ষার্থী' : 'Learner')}
                   </h1>
                   <button
                     type="button"
@@ -301,10 +391,14 @@ export const ProfileSettingsView: React.FC = () => {
               )}
 
               <p className="text-sm text-slate-600 dark:text-slate-300">
-                {lang === 'bn' ? taxonomy.labelBn : taxonomy.labelEn} · {profile?.level || 'General'} · {profile?.groupOrDepartment || 'Universal'}
+                {lang === 'bn' ? taxonomy.labelBn : taxonomy.labelEn} ·{' '}
+                {localizeEducationTerm(profile?.level, lang) || (lang === 'bn' ? 'সাধারণ' : 'General')} ·{' '}
+                {localizeEducationTerm(resolveDiplomaDepartment(profile) || profile?.groupOrDepartment, lang)}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {profile?.email || 'Offline Workspace'} · {profile?.board || 'Flexible Curriculum'} · {profile?.semesterOrYear || 'Self-Paced'}
+                {profile?.email || (lang === 'bn' ? 'অফলাইন ওয়ার্কস্পেস' : 'Offline Workspace')} ·{' '}
+                {localizeEducationTerm(profile?.board, lang)} ·{' '}
+                {localizeEducationTerm(profile?.semesterOrYear, lang)}
               </p>
             </div>
           </div>
@@ -325,30 +419,182 @@ export const ProfileSettingsView: React.FC = () => {
         {/* Learning Statistics Strip */}
         <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center sm:text-left">
           <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'bn' ? 'মোট এক্সপি' : 'Total XP'}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'bn' ? 'মোট পয়েন্ট' : 'Total XP'}</p>
             <p className="font-display text-xl font-bold font-mono-num text-indigo-600 dark:text-indigo-400">
-              {profile?.xp ?? 0}
+              {localizeDigits(profile?.xp ?? 0, lang)}
             </p>
           </div>
           <div>
             <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'bn' ? 'নোটস' : 'Smart Notes'}</p>
             <p className="font-display text-xl font-bold font-mono-num text-slate-900 dark:text-white">
-              {notes.length}
+              {localizeDigits(notes.length, lang)}
             </p>
           </div>
           <div>
             <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'bn' ? 'ফ্ল্যাশকার্ড' : 'Flashcards'}</p>
             <p className="font-display text-xl font-bold font-mono-num text-slate-900 dark:text-white">
-              {flashcards.length}
+              {localizeDigits(flashcards.length, lang)}
             </p>
           </div>
           <div>
             <p className="text-xs text-slate-500 dark:text-slate-400">{lang === 'bn' ? 'পরীক্ষা সম্পন্ন' : 'Exams Taken'}</p>
             <p className="font-display text-xl font-bold font-mono-num text-slate-900 dark:text-white">
-              {quizzes.length}
+              {localizeDigits(quizzes.length, lang)}
             </p>
           </div>
         </div>
+      </section>
+
+      {/* Education Stream & Diploma Department Settings */}
+      <section
+        data-testid="settings-education-section"
+        className="card-3d rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 p-6"
+      >
+        <form onSubmit={(e) => void handleSaveEducationProfile(e)} className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <GraduationCap className="w-5 h-5 text-indigo-500" aria-hidden="true" />
+                {lang === 'bn' ? 'শিক্ষা বিভাগ ও কারিকুলাম' : 'Education Stream & Curriculum'}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {lang === 'bn'
+                  ? 'আপনার শিক্ষা স্তর এবং ডিপ্লোমা শিক্ষার্থীদের জন্য ডিপার্টমেন্ট পরিবর্তন করুন'
+                  : 'Tailor STUDY HUB guides, subjects, and dashboard filters to your curriculum'}
+              </p>
+            </div>
+            <button
+              type="submit"
+              data-testid="save-education-profile-btn"
+              disabled={busyAction === 'education'}
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-xs font-semibold shadow-sm transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
+            >
+              <Check className="w-3.5 h-3.5" aria-hidden="true" />
+              {busyAction === 'education'
+                ? lang === 'bn'
+                  ? 'সেভ হচ্ছে…'
+                  : 'Saving…'
+                : lang === 'bn'
+                  ? 'প্রোফাইল সেভ করুন'
+                  : 'Save Curriculum Profile'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label
+                htmlFor="settings-education-stream"
+                className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5"
+              >
+                {lang === 'bn' ? 'শিক্ষা স্তর / স্ট্রিম' : 'Education Stream'}
+              </label>
+              <select
+                id="settings-education-stream"
+                data-testid="settings-education-stream"
+                value={selectedCategory}
+                onChange={(e) => {
+                  const nextCat = e.target.value as EducationCategory;
+                  setSelectedCategory(nextCat);
+                  setSelectedSemester(EDUCATION_TAXONOMIES[nextCat].semesters[0]);
+                }}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                {ACTIVE_STUDENT_CATEGORIES.map((catId) => {
+                  const item = EDUCATION_TAXONOMIES[catId];
+                  return (
+                    <option key={catId} value={catId}>
+                      {lang === 'bn' ? item.labelBn : item.labelEn}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="settings-semester"
+                className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5"
+              >
+                {lang === 'bn' ? 'সেমিস্টার / শিক্ষাবর্ষ' : 'Semester or Academic Year'}
+              </label>
+              <select
+                id="settings-semester"
+                value={
+                  EDUCATION_TAXONOMIES[selectedCategory].semesters.includes(selectedSemester)
+                    ? selectedSemester
+                    : EDUCATION_TAXONOMIES[selectedCategory].semesters[0]
+                }
+                onChange={(e) => setSelectedSemester(e.target.value)}
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2.5 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                {EDUCATION_TAXONOMIES[selectedCategory].semesters.map((sem) => (
+                  <option key={sem} value={sem}>
+                    {localizeEducationTerm(sem, lang)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Dedicated Diploma Department Field (specifically for Diploma students) */}
+          {selectedCategory === 'diploma' && (
+            <div
+              data-testid="settings-diploma-department-field"
+              className="rounded-2xl border border-orange-300/80 dark:border-orange-500/40 bg-orange-50/60 dark:bg-orange-950/25 p-4 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="settings-diploma-department"
+                  className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2"
+                >
+                  <Wrench className="w-4 h-4 text-orange-600 dark:text-orange-400" aria-hidden="true" />
+                  {lang === 'bn' ? 'ডিপার্টমেন্ট (ডিপ্লোমা)' : 'Department'}
+                </label>
+                <span className="text-[11px] font-semibold text-orange-700 dark:text-orange-300">
+                  {lang === 'bn' ? 'পলিটেকনিক ইঞ্জিনিয়ারিং কারিকুলাম' : 'Polytechnic Engineering Curriculum'}
+                </span>
+              </div>
+
+              <select
+                id="settings-diploma-department"
+                data-testid="settings-diploma-department"
+                value={selectedDepartment}
+                onChange={(e) => setSelectedDepartment(e.target.value)}
+                className="w-full rounded-xl border border-orange-300 dark:border-orange-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+              >
+                {DIPLOMA_DEPARTMENTS.map((dept) => (
+                  <option key={dept.id} value={dept.id}>
+                    {lang === 'bn' ? dept.labelBn : dept.labelEn}
+                  </option>
+                ))}
+              </select>
+
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                <span className="font-semibold text-orange-700 dark:text-orange-300">
+                  {lang === 'bn' ? 'মূল বিষয়সমূহ:' : 'Core Subjects:'}
+                </span>{' '}
+                {getSuggestedSubjectsForStream('diploma', selectedDepartment)
+                  .slice(0, 5)
+                  .map((s) => localizeEducationTerm(s, lang))
+                  .join(' · ')}
+              </p>
+
+              <label className="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={syncDepartmentSubjects}
+                  onChange={(e) => setSyncDepartmentSubjects(e.target.checked)}
+                  className="rounded border-orange-400 text-orange-600 focus:ring-orange-500"
+                />
+                <span>
+                  {lang === 'bn'
+                    ? 'ডিপার্টমেন্টের সাজেশন অনুযায়ী অ্যাক্টিভ সাবজেক্ট আপডেট করুন'
+                    : 'Update my active subjects to match this Diploma Department'}
+                </span>
+              </label>
+            </div>
+          )}
+        </form>
       </section>
 
       {/* Settings Cards Grid */}
@@ -415,13 +661,23 @@ export const ProfileSettingsView: React.FC = () => {
                   key={level}
                   type="button"
                   onClick={() => void updateUserProfile({ aiDetailLevel: level })}
-                  className={`py-2 px-2.5 rounded-xl border text-xs font-semibold capitalize transition cursor-pointer ${
+                  className={`py-2 px-2.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
                     (profile?.aiDetailLevel ?? 'balanced') === level
                       ? 'bg-purple-600 border-purple-600 text-white'
                       : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
-                  {level}
+                  {lang === 'bn'
+                    ? level === 'concise'
+                      ? 'সংক্ষিপ্ত'
+                      : level === 'balanced'
+                        ? 'মাঝারি'
+                        : 'বিস্তারিত'
+                    : level === 'concise'
+                      ? 'Concise'
+                      : level === 'balanced'
+                        ? 'Balanced'
+                        : 'Deep'}
                 </button>
               ))}
             </div>
@@ -434,7 +690,9 @@ export const ProfileSettingsView: React.FC = () => {
                 {lang === 'bn' ? 'বড় ফন্ট সাইজ' : 'Larger Reading Text'}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Increases typography scale across notes and library chapters
+                {lang === 'bn'
+                  ? 'নোটস ও লাইব্রেরির লেখা আরও বড় ও সহজে পড়ার উপযোগী করে'
+                  : 'Increases typography scale across notes and library chapters'}
               </p>
             </div>
             <button
@@ -464,7 +722,9 @@ export const ProfileSettingsView: React.FC = () => {
                 {lang === 'bn' ? 'মোশন কমান' : 'Reduce Motion'}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Calms floating 3D background animations
+                {lang === 'bn'
+                  ? 'পেজের অ্যানিমেশন শান্ত ও স্থির রাখে'
+                  : 'Calms floating background animations'}
               </p>
             </div>
             <button
@@ -498,7 +758,9 @@ export const ProfileSettingsView: React.FC = () => {
                 {lang === 'bn' ? 'স্টাডি রিমাইন্ডার' : 'Study & Revision Reminders'}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Gentle nudges for due flashcards and scheduled study blocks
+                {lang === 'bn'
+                  ? 'বাকি ফ্ল্যাশকার্ড ও রুটিন অনুযায়ী পড়াশোনার স্মরণ করিয়ে দেয়'
+                  : 'Gentle nudges for due flashcards and scheduled study blocks'}
               </p>
             </div>
             <button
@@ -527,7 +789,9 @@ export const ProfileSettingsView: React.FC = () => {
                 {lang === 'bn' ? 'কমিউনিটি প্রোফাইল দৃশ্যমানতা' : 'Show Name in Community Q&A'}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Your email address always stays private and never appears publicly
+                {lang === 'bn'
+                  ? 'আপনার ইমেইল ঠিকানা সবসময় গোপন থাকে এবং কখনো প্রকাশ্যে দেখানো হয় না'
+                  : 'Your email address always stays private and never appears publicly'}
               </p>
             </div>
             <button
@@ -562,13 +826,20 @@ export const ProfileSettingsView: React.FC = () => {
               <p className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                 <UserIcon className="w-3.5 h-3.5 text-indigo-500" aria-hidden="true" />
                 {isOfflineGuest
-                  ? 'Offline Preview Session'
+                  ? lang === 'bn'
+                    ? 'অফলাইন ওয়ার্কস্পেস সেশন'
+                    : 'Offline Preview Session'
                   : firebaseUser?.emailVerified
-                    ? 'Verified Firebase Account'
-                    : 'Email Verification Pending'}
+                    ? lang === 'bn'
+                      ? 'যাচাইকৃত ক্লাউড অ্যাকাউন্ট'
+                      : 'Verified Account'
+                    : lang === 'bn'
+                      ? 'ইমেইল যাচাই বাকি আছে'
+                      : 'Email Verification Pending'}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                {firebaseUser?.email || 'Local IndexedDB persistence active'}
+                {firebaseUser?.email ||
+                  (lang === 'bn' ? 'লোকাল অফলাইন স্টোরেজ সক্রিয়' : 'Local offline storage active')}
               </p>
             </div>
             <button
@@ -578,7 +849,7 @@ export const ProfileSettingsView: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition whitespace-nowrap shrink-0 cursor-pointer"
             >
               <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
-              Reset Password
+              {lang === 'bn' ? 'পাসওয়ার্ড রিসেট' : 'Reset Password'}
             </button>
           </div>
 
@@ -591,14 +862,22 @@ export const ProfileSettingsView: React.FC = () => {
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <HardDrive className="w-3.5 h-3.5 text-emerald-500" aria-hidden="true" />
-                  {lang === 'bn' ? 'স্টোরেজ কোটা ও JSON ব্যাকআপ' : 'Persistent Storage & JSON Backup'}
+                  {lang === 'bn' ? 'স্টোরেজ কোটা ও ব্যাকআপ' : 'Persistent Storage & JSON Backup'}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-mono-num mt-0.5">
                   {storageInfo
-                    ? `${formatBytes(storageInfo.usage)} / ${formatBytes(storageInfo.quota)} · ${
-                        storageInfo.persisted ? 'Persistent' : 'Standard'
+                    ? `${localizeDigits(formatBytes(storageInfo.usage), lang)} / ${localizeDigits(formatBytes(storageInfo.quota), lang)} · ${
+                        storageInfo.persisted
+                          ? lang === 'bn'
+                            ? 'সুরক্ষিত'
+                            : 'Persistent'
+                          : lang === 'bn'
+                            ? 'সাধারণ'
+                            : 'Standard'
                       }`
-                    : 'Calculating IndexedDB usage…'}
+                    : lang === 'bn'
+                      ? 'স্টোরেজ হিসাব করা হচ্ছে…'
+                      : 'Calculating storage usage…'}
                 </p>
               </div>
               {!storageInfo?.persisted && (
@@ -607,7 +886,7 @@ export const ProfileSettingsView: React.FC = () => {
                   onClick={() => void handleRequestPersist()}
                   className="px-2.5 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 hover:brightness-105 transition whitespace-nowrap cursor-pointer"
                 >
-                  {lang === 'bn' ? 'পার্সিস্ট চালু' : 'Enable Persist'}
+                  {lang === 'bn' ? 'সুরক্ষা চালু' : 'Enable Persist'}
                 </button>
               )}
             </div>
@@ -621,7 +900,7 @@ export const ProfileSettingsView: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                {lang === 'bn' ? 'JSON ব্যাকআপ এক্সপোর্ট' : 'Export JSON Backup'}
+                {lang === 'bn' ? 'ব্যাকআপ ডাউনলোড' : 'Export JSON Backup'}
               </button>
               <button
                 type="button"
@@ -631,7 +910,7 @@ export const ProfileSettingsView: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer whitespace-nowrap"
               >
                 <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                {lang === 'bn' ? 'JSON রিস্টোর করুন' : 'Import JSON Restore'}
+                {lang === 'bn' ? 'ব্যাকআপ রিস্টোর' : 'Import JSON Restore'}
               </button>
               <input
                 ref={importInputRef}
@@ -650,7 +929,9 @@ export const ProfileSettingsView: React.FC = () => {
                 {lang === 'bn' ? 'অফলাইন লাইব্রেরি সংরক্ষণ' : 'Offline Library Downloads'}
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-mono-num mt-0.5">
-                {downloadedResourceIds.length} resource(s) cached in IndexedDB
+                {lang === 'bn'
+                  ? `${localizeDigits(downloadedResourceIds.length, 'bn')}টি বই অফলাইনে সংরক্ষিত আছে`
+                  : `${downloadedResourceIds.length} resource(s) cached offline`}
               </p>
             </div>
             <button
@@ -660,7 +941,7 @@ export const ProfileSettingsView: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50 transition whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              Clear Cache
+              {lang === 'bn' ? 'ক্যাশ মুছুন' : 'Clear Cache'}
             </button>
           </div>
 
@@ -686,10 +967,10 @@ export const ProfileSettingsView: React.FC = () => {
                       : 'Checking for updates…'
                     : swState.status === 'up-to-date'
                       ? lang === 'bn'
-                        ? 'STUDY HUB সর্বশেষ সংস্করণে রয়েছে'
+                        ? 'স্টাডি হাব সর্বশেষ সংস্করণে রয়েছে'
                         : 'STUDY HUB is up to date'
                       : lang === 'bn'
-                        ? 'সার্ভিস ওয়ার্কার স্বয়ংক্রিয় আপডেট সক্রিয়'
+                        ? 'স্বয়ংক্রিয় অ্যাপ আপডেট সক্রিয় রয়েছে'
                         : 'Automatic Service Worker update checks active'}
               </p>
             </div>
@@ -722,7 +1003,7 @@ export const ProfileSettingsView: React.FC = () => {
                       showToast(
                         'success',
                         lang === 'bn'
-                          ? 'আপনি ইতিমধ্যেই STUDY HUB-এর সর্বশেষ সংস্করণ ব্যবহার করছেন।'
+                          ? 'আপনি ইতিমধ্যেই স্টাডি হাবের সর্বশেষ সংস্করণ ব্যবহার করছেন।'
                           : 'You are already running the latest version of STUDY HUB.'
                       );
                     }
@@ -747,19 +1028,25 @@ export const ProfileSettingsView: React.FC = () => {
           <div className="flex items-center gap-4 text-sm font-bold text-slate-900 dark:text-white">
             <span className="inline-flex items-center gap-1.5">
               <Info className="w-4 h-4 text-indigo-500" aria-hidden="true" />
-              About STUDY HUB
+              {lang === 'bn' ? 'স্টাডি হাব সম্পর্কে' : 'About STUDY HUB'}
             </span>
             <span className="inline-flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-normal text-xs">
               <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
-              Help &amp; Support
+              {lang === 'bn' ? 'সহায়তা ও তথ্য' : 'Help & Support'}
             </span>
           </div>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            STUDY HUB — Learn Anything. Grow Everywhere. A universal educational workspace built for School, College, University, Madrasa, Diploma, and Independent learners worldwide. Need assistance? Post a question in Student Community or review your education stream anytime.
+            {lang === 'bn'
+              ? 'স্টাডি হাব — ৬ষ্ঠ থেকে ১২শ শ্রেণি এবং ডিপ্লোমা ইন ইঞ্জিনিয়ারিং শিক্ষার্থীদের জন্য তৈরি সম্পূর্ণ অফলাইন-সমর্থিত স্মার্ট পড়াশোনা ও সরকারি সেবা অ্যাপ।'
+              : 'STUDY HUB — An offline-first study workspace and government student services portal built specifically for Class 6–12 and Diploma in Engineering students.'}
           </p>
           <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
             <BookOpen className="w-3.5 h-3.5 text-indigo-500" aria-hidden="true" />
-            Subjects active: {(profile?.subjects ?? []).slice(0, 5).join(', ') || 'Universal'}
+            {lang === 'bn' ? 'সক্রিয় বিষয়সমূহ:' : 'Active subjects:'}{' '}
+            {(profile?.subjects ?? [])
+              .slice(0, 5)
+              .map((s) => localizeEducationTerm(s, lang))
+              .join(', ') || (lang === 'bn' ? 'সাধারণ' : 'General')}
           </p>
         </div>
 
